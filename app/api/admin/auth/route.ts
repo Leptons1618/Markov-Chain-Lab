@@ -9,10 +9,12 @@ import { isAdmin } from '@/lib/admin-auth'
 
 export async function GET(request: NextRequest) {
   try {
+    console.log('[Admin Auth API] GET request received')
     const supabase = await createClient()
     const { data: { user }, error: authError } = await supabase.auth.getUser()
 
     if (authError || !user) {
+      console.log('[Admin Auth API] Not authenticated:', authError?.message)
       return NextResponse.json(
         { 
           authenticated: false,
@@ -23,7 +25,9 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    console.log('[Admin Auth API] User authenticated:', user.email, user.id)
     const adminStatus = await isAdmin(user.id)
+    console.log('[Admin Auth API] Admin status result:', adminStatus)
 
     return NextResponse.json({
       authenticated: true,
@@ -34,7 +38,7 @@ export async function GET(request: NextRequest) {
       }
     })
   } catch (error) {
-    console.error('Admin auth check error:', error)
+    console.error('[Admin Auth API] Error:', error)
     return NextResponse.json(
       { 
         authenticated: false,
