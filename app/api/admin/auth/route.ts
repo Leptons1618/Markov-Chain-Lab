@@ -7,6 +7,10 @@ import { isAdmin } from '@/lib/admin-auth'
  * Validates user authentication via Supabase and checks admin status
  */
 
+// Force this route to use Node.js runtime (not Edge) to access all env vars
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
 export async function GET(request: NextRequest) {
   try {
     console.log('[Admin Auth API] GET request received')
