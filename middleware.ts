@@ -46,25 +46,12 @@ export async function middleware(request: NextRequest) {
       return supabaseResponse
     }
 
-    // Check if user is admin
-    try {
-      const { data, error } = await supabase
-        .from('admin_users')
-        .select('user_id')
-        .eq('user_id', user.id)
-        .single()
-
-      if (error || !data) {
-        // Not an admin - allow through (admin page will show access denied)
-        return supabaseResponse
-      }
-
-      // User is admin - allow access
-      return supabaseResponse
-    } catch (error) {
-      // Error checking admin status - allow through (will be handled by admin page)
-      return supabaseResponse
-    }
+    // NOTE: We cannot check admin status in middleware because:
+    // 1. Middleware runs in Edge runtime without access to SUPABASE_SERVICE_ROLE_KEY
+    // 2. The admin_users table has RLS policies that block access from anon key
+    // 3. Admin check is handled by the admin layout component and API routes
+    // Just allow authenticated users through - the admin layout will verify privileges
+    return supabaseResponse
   }
 
   return supabaseResponse
