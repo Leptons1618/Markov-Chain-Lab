@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Save, Loader2 } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useParams } from "next/navigation"
+import { MarkdownEditor } from "@/components/admin/markdown-editor"
 
 export default function NewLessonPage() {
   const router = useRouter()
@@ -32,6 +33,13 @@ export default function NewLessonPage() {
       [name]: value,
     }))
     setError("") // Clear error when user starts typing
+  }
+
+  const handleContentChange = (value: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      content: value,
+    }))
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -112,16 +120,12 @@ export default function NewLessonPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="content">Content</Label>
-                <Textarea
-                  id="content"
-                  name="content"
-                  placeholder="Write your lesson content in Markdown format..."
+                <MarkdownEditor
                   value={formData.content}
-                  onChange={handleChange}
-                  rows={10}
-                  required
+                  onChange={handleContentChange}
                   disabled={isSubmitting}
-                  className="font-mono text-sm cursor-text"
+                  placeholder="Write your lesson content in Markdown format..."
+                  height={360}
                 />
               </div>
 
