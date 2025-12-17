@@ -19,8 +19,9 @@ interface GrammarEditorProps {
 }
 
 const EXAMPLE_GRAMMARS = {
-  "even-a": `S → aA | bS
-A → aS | bA | ε`,
+  // Even number of a's (two equivalent forms)
+  "even-a": `S → aA | bS | ε
+A → aS | bA`,
   "balanced": `S → (S) | SS | ε`,
   "simple": `S → aA | bB
 A → aA | a
