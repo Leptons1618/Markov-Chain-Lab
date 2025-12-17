@@ -127,7 +127,7 @@ body {
   font-family: system-ui, -apple-system, sans-serif;
 }
 
-/* Markdown prose refinements */
+/* Markdown prose refinements - Blog/Course style */
 .markdown.prose {
   font-size: 1rem;
   line-height: 1.75;
@@ -142,32 +142,173 @@ body {
   color: var(--foreground);
 }
 
+.markdown.prose h2 {
+  position: relative;
+  padding-left: 1rem;
+}
+
+.markdown.prose h2::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 1.5rem;
+  background: var(--primary);
+  border-radius: 2px;
+}
+
 .markdown.prose code {
-  border-radius: 0.25rem;
-  background-color: var(--muted);
+  border-radius: 0.375rem;
+  background-color: hsl(var(--primary) / 0.1);
+  color: hsl(var(--primary));
   padding: 0.125rem 0.375rem;
   font-size: 0.875rem;
+  border: 1px solid hsl(var(--primary) / 0.2);
+  font-weight: 500;
 }
 
 .markdown.prose pre {
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
   border: 1px solid var(--border);
   background-color: var(--card);
-  padding: 1rem;
+  padding: 1.25rem;
   font-size: 0.875rem;
   overflow-x: auto;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
 }
 
 .markdown.prose a {
   color: var(--primary);
   text-underline-offset: 4px;
+  font-weight: 500;
+  transition: all 0.2s;
 }
 
 .markdown.prose a:hover {
   text-decoration: underline;
+  color: hsl(var(--primary) / 0.8);
 }
 
-/* Modern thin scrollbar styles */
+.markdown.prose p {
+  margin-top: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.markdown.prose ul,
+.markdown.prose ol {
+  margin-top: 1.25rem;
+  margin-bottom: 1.25rem;
+  padding-left: 1.75rem;
+}
+
+.markdown.prose li {
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.markdown.prose blockquote {
+  border-left-width: 4px;
+  border-left-color: hsl(var(--primary) / 0.6);
+  background: linear-gradient(to right, hsl(var(--primary) / 0.05), transparent);
+  padding-left: 1.5rem;
+  padding-right: 1rem;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+  margin-top: 2rem;
+  margin-bottom: 2rem;
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+/* Fix overflow for KaTeX math equations on mobile */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  width: 100%;
+}
+
+.katex {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* Smart wrapping for long equations */
+.katex-equation-wrapper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.katex-equation-wrapper > * {
+  flex-shrink: 0;
+}
+
+/* Ensure math containers don't overflow */
+.not-prose .katex-display,
+.not-prose .katex {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Mobile-specific fixes for long equations */
+@media (max-width: 640px) {
+  .katex-display {
+    font-size: 0.9em;
+  }
+  
+  .katex {
+    font-size: 0.9em;
+  }
+  
+  /* Ensure all math-related elements respect container width */
+  .prose .katex-display,
+  .prose .katex {
+    max-width: 100%;
+    overflow-x: auto;
+    display: block;
+  }
+
+  /* Smart wrap equations on mobile */
+  .katex-equation-wrapper {
+    font-size: 0.85em;
+  }
+}
+
+/* Ensure KaTeX elements inside containers respect overflow */
+.katex-display > .katex,
+.katex > .katex-html {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Prevent horizontal overflow in math containers */
+[class*="katex"] {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Smart equation wrapping styles */
+pre[class*="font-mono"] {
+  white-space: pre;
+  overflow-x: auto;
+}
+
+/* Better line breaks for wrapped equations */
+.equation-line {
+  display: block;
+  margin-left: 1em;
+}
+
+.equation-line:first-child {
+  margin-left: 0;
+}
+
+/* Modern thin scrollbar styles - Theme-aware */
 * {
   scrollbar-width: thin;
   scrollbar-color: oklch(0.7 0 0 / 0.3) transparent;
@@ -175,6 +316,10 @@ body {
 
 .dark * {
   scrollbar-color: oklch(0.4 0 0 / 0.4) transparent;
+}
+
+.dracula-theme * {
+  scrollbar-color: oklch(0.5 0.02 280 / 0.4) transparent;
 }
 
 /* Webkit browsers (Chrome, Safari, Edge) */
@@ -204,8 +349,17 @@ body {
   background: oklch(0.5 0 0 / 0.6);
 }
 
+.dracula-theme ::-webkit-scrollbar-thumb {
+  background: oklch(0.5 0.02 280 / 0.4);
+}
+
+.dracula-theme ::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.6 0.02 280 / 0.6);
+}
+
 /* Dracula Theme - Eye-soothing dark theme with classic Dracula colors */
-.dracula-theme {
+.dracula-theme,
+.dracula-theme.dark {
   --background: oklch(0.21 0.02 280);
   --foreground: oklch(0.97 0.008 160);
   --card: oklch(0.25 0.02 280);
@@ -230,4 +384,12 @@ body {
   --chart-3: oklch(0.73 0.18 80);
   --chart-4: oklch(0.66 0.20 200);
   --chart-5: oklch(0.60 0.22 25);
+  --sidebar: oklch(0.23 0.02 280);
+  --sidebar-foreground: oklch(0.97 0.008 160);
+  --sidebar-primary: oklch(0.68 0.20 320);
+  --sidebar-primary-foreground: oklch(0.21 0.02 280);
+  --sidebar-accent: oklch(0.30 0.025 280);
+  --sidebar-accent-foreground: oklch(0.97 0.008 160);
+  --sidebar-border: oklch(0.32 0.025 280);
+  --sidebar-ring: oklch(0.68 0.20 320);
 }

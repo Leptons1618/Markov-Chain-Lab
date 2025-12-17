@@ -2,14 +2,14 @@
 
 import type React from "react"
 
-import { useEffect, useRef, useState } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
-import { Save, Eye, Copy, Loader2 } from "lucide-react"
+import { Save, Eye, Copy, Loader2, Upload } from "lucide-react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { fetchLesson, type Lesson } from "@/lib/lms"
@@ -28,10 +28,8 @@ export default function LessonEditorPage() {
   const [autoSaveEnabled, setAutoSaveEnabled] = useState(true)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
-  const autoSaveTimer = useRef<NodeJS.Timeout | null>(null)
-  const lastSavedSnapshot = useRef<string | null>(null)
-  const wordCount = lessonData?.content?.trim() ? lessonData.content.trim().split(/\s+/).length : 0
-  const characterCount = lessonData?.content?.length ?? 0
+  const [importingMarkdown, setImportingMarkdown] = useState(false)
+  const markdownFileInputRef = useRef<HTMLInputElement>(null)
 
   // Fetch lesson data
   useEffect(() => {
@@ -90,37 +88,31 @@ export default function LessonEditorPage() {
     })
   }
 
-  const handleContentChange = (value: string) => {
-    setLessonData((prev) => {
-      if (!prev) return prev
-      const updated = { ...prev, content: value }
-      scheduleAutoSave(updated)
-      return updated
-    })
-  }
+  const handleImportMarkdown = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file || !lessonData) return
 
-  const scheduleAutoSave = (nextLesson: Lesson) => {
-    if (!autoSaveEnabled) return
-    if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current)
-    autoSaveTimer.current = setTimeout(() => {
-      autoSaveTimer.current = null
-      handleAutoSave(nextLesson)
-    }, AUTOSAVE_DELAY_MS)
-  }
-
-  const handleAutoSave = async (payload?: Lesson) => {
-    if (!autoSaveEnabled) return
-    const data = payload ?? lessonData
-    if (!data) return
-    const snapshot = JSON.stringify({
-      title: data.title,
-      description: data.description,
-      content: data.content,
-    })
-    if (lastSavedSnapshot.current === snapshot) {
-      setSaveStatus("idle")
-      return
+    setImportingMarkdown(true)
+    try {
+      const fileContent = await file.text()
+      setLessonData((prev) => ({
+        ...prev!,
+        content: fileContent,
+      }))
+      alert("Markdown content imported successfully!")
+    } catch (error) {
+      console.error("Import error:", error)
+      alert("Failed to import markdown file")
+    } finally {
+      setImportingMarkdown(false)
+      if (markdownFileInputRef.current) {
+        markdownFileInputRef.current.value = ""
+      }
     }
+  }
+
+  const handleAutoSave = async () => {
+    if (!lessonData) return
     
     setSaveStatus("saving")
     try {
@@ -222,17 +214,17 @@ export default function LessonEditorPage() {
 
   return (
     <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold">Edit Lesson</h1>
-            <p className="text-muted-foreground mt-1">{lessonData?.title || 'Loading...'}</p>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-3xl font-bold break-words">Edit Lesson</h1>
+            <p className="text-muted-foreground mt-1 break-words">{lessonData?.title || 'Loading...'}</p>
           </div>
-          <div className="flex items-center gap-4">
-            {saveStatus === "saving" && <span className="text-sm text-muted-foreground">Saving...</span>}
-            {saveStatus === "saved" && <span className="text-sm text-green-600">Saved</span>}
-            <Button onClick={handleSave} disabled={isSaving} className="cursor-pointer">
-              <Save className="h-4 w-4 mr-2" />
-              {isSaving ? "Saving..." : "Save"}
+          <div className="flex items-center gap-4 shrink-0">
+            {saveStatus === "saving" && <span className="text-sm text-muted-foreground hidden sm:inline">Saving...</span>}
+            {saveStatus === "saved" && <span className="text-sm text-green-600 hidden sm:inline">Saved</span>}
+            <Button onClick={handleSave} disabled={isSaving} className="cursor-pointer" size="sm">
+              <Save className="h-4 w-4 sm:mr-2" />
+              {isSaving ? <span className="hidden sm:inline">Saving...</span> : <span className="hidden sm:inline">Save</span>}
             </Button>
           </div>
         </div>
@@ -294,8 +286,43 @@ export default function LessonEditorPage() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Lesson Content</CardTitle>
-                  <CardDescription>Write your lesson content in Markdown format</CardDescription>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle>Lesson Content</CardTitle>
+                      <CardDescription>Write your lesson content in Markdown format</CardDescription>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        ref={markdownFileInputRef}
+                        type="file"
+                        accept=".md,.markdown,.txt"
+                        onChange={handleImportMarkdown}
+                        disabled={importingMarkdown || isSaving}
+                        className="hidden"
+                        id="markdown-upload"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => markdownFileInputRef.current?.click()}
+                        disabled={importingMarkdown || isSaving}
+                        className="cursor-pointer"
+                      >
+                        {importingMarkdown ? (
+                          <>
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            Importing...
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="h-4 w-4 mr-2" />
+                            Import Markdown
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
                 </CardHeader>
                 <CardContent>
                   <MarkdownEditor

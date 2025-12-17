@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Markov Learning Lab - Tools Screenshots</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .carousel-container {
+            max-width: 1200px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .carousel-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .carousel-header h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .carousel-header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .carousel {
+            position: relative;
+            width: 100%;
+            height: 600px;
+            overflow: hidden;
+        }
+
+        .carousel-track {
+            display: flex;
+            transition: transform 0.5s ease-in-out;
+            height: 100%;
+        }
+
+        .carousel-slide {
+            min-width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            background: #f8f9fa;
+        }
+
+        .carousel-slide img {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            object-fit: contain;
+        }
+
+        .carousel-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            padding: 20px;
+            background: white;
+        }
+
+        .carousel-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .carousel-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .carousel-btn:active {
+            transform: translateY(0);
+        }
+
+        .carousel-indicators {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            padding: 20px;
+            background: white;
+        }
+
+        .indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ddd;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .indicator.active {
+            background: #667eea;
+        }
+
+        .slide-info {
+            text-align: center;
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #eee;
+        }
+
+        .slide-info h3 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .slide-info p {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .carousel {
+                height: 400px;
+            }
+
+            .carousel-header h1 {
+                font-size: 1.5rem;
+            }
+
+            .carousel-slide {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="carousel-container">
+        <div class="carousel-header">
+            <h1>🛠️ Tools Showcase</h1>
+            <p>Interactive Markov Chain Builder & Analysis Tools</p>
+        </div>
+
+        <div class="carousel">
+            <div class="carousel-track" id="carouselTrack">
+                <!-- Slides will be dynamically generated -->
+            </div>
+        </div>
+
+        <div class="slide-info">
+            <h3 id="slideTitle">Loading...</h3>
+            <p id="slideDescription">Discovering screenshots...</p>
+        </div>
+
+        <div class="carousel-controls">
+            <button class="carousel-btn" onclick="previousSlide()">← Previous</button>
+            <button class="carousel-btn" onclick="nextSlide()">Next →</button>
+        </div>
+
+        <div class="carousel-indicators" id="indicators"></div>
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        let slides = [];
+
+        // List of screenshot files - add new files here
+        const screenshotFiles = [
+            'analysis.jpeg',
+            'chain-builder.jpeg',
+            'grammar-editor.jpeg',
+            'simulation.jpeg',
+            'tools.jpeg'
+        ];
+
+        // Function to convert filename to title case
+        function filenameToTitle(filename) {
+            // Remove extension
+            const nameWithoutExt = filename.replace(/\.(jpeg|jpg|png|gif|webp)$/i, '');
+            // Replace hyphens and underscores with spaces
+            const words = nameWithoutExt.replace(/[-_]/g, ' ');
+            // Convert to title case
+            return words.split(' ')
+                .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+                .join(' ');
+        }
+
+        // Generate slides data from filenames
+        function generateSlidesData() {
+            return screenshotFiles.map(filename => ({
+                filename: filename,
+                title: filenameToTitle(filename),
+                description: `${filenameToTitle(filename)} screenshot`
+            }));
+        }
+
+        function initCarousel() {
+            slides = generateSlidesData();
+            
+            // Generate slide elements
+            const track = document.getElementById('carouselTrack');
+            slides.forEach(slide => {
+                const slideDiv = document.createElement('div');
+                slideDiv.className = 'carousel-slide';
+                
+                const img = document.createElement('img');
+                img.src = slide.filename;
+                img.alt = slide.title;
+                img.onerror = function() {
+                    this.src = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='600'%3E%3Crect fill='%23f0f0f0' width='800' height='600'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' fill='%23999' font-size='20'%3E${slide.title}%3C/text%3E%3C/svg%3E`;
+                };
+                
+                slideDiv.appendChild(img);
+                track.appendChild(slideDiv);
+            });
+            
+            // Generate indicators
+            const indicatorsContainer = document.getElementById('indicators');
+            slides.forEach((_, index) => {
+                const indicator = document.createElement('div');
+                indicator.className = `indicator ${index === 0 ? 'active' : ''}`;
+                indicator.onclick = () => goToSlide(index);
+                indicatorsContainer.appendChild(indicator);
+            });
+            
+            if (slides.length > 0) {
+                updateSlide();
+            }
+        }
+
+        function updateSlide() {
+            const track = document.getElementById('carouselTrack');
+            track.style.transform = `translateX(-${currentSlide * 100}%)`;
+            
+            document.getElementById('slideTitle').textContent = slides[currentSlide].title;
+            document.getElementById('slideDescription').textContent = slides[currentSlide].description;
+            
+            const indicators = document.querySelectorAll('.indicator');
+            indicators.forEach((ind, index) => {
+                ind.classList.toggle('active', index === currentSlide);
+            });
+        }
+
+        function nextSlide() {
+            currentSlide = (currentSlide + 1) % slides.length;
+            updateSlide();
+        }
+
+        function previousSlide() {
+            currentSlide = (currentSlide - 1 + slides.length) % slides.length;
+            updateSlide();
+        }
+
+        function goToSlide(index) {
+            currentSlide = index;
+            updateSlide();
+        }
+
+        // Auto-play (optional)
+        // setInterval(nextSlide, 5000);
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') previousSlide();
+            if (e.key === 'ArrowRight') nextSlide();
+        });
+
+        initCarousel();
+    </script>
+</body>
+</html>
