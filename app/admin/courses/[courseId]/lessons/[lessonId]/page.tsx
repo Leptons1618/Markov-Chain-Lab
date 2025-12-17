@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
-import { Save, Eye, Copy, Loader2, Upload } from "lucide-react"
+import { Save, Eye, Copy, Loader2, Upload, ChevronDown, ChevronRight } from "lucide-react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { fetchLesson, type Lesson } from "@/lib/lms"
@@ -32,6 +32,12 @@ export default function LessonEditorPage() {
   const markdownFileInputRef = useRef<HTMLInputElement>(null)
   const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const lastSavedSnapshot = useRef<string | null>(null)
+  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({
+    status: false,
+    autosave: false,
+    preview: false,
+    stats: false,
+  })
 
   const buildSnapshot = (data: Lesson) =>
     JSON.stringify({
@@ -115,6 +121,12 @@ export default function LessonEditorPage() {
     return contentText.trim().split(/\s+/).length
   }, [contentText])
   const characterCount = useMemo(() => contentText.length, [contentText])
+
+  const toggleSection = (id: string) =>
+    setCollapsedSections((prev) => ({
+      ...prev,
+      [id]: !prev[id],
+    }))
 
   // Fetch lesson data
   useEffect(() => {
@@ -281,7 +293,7 @@ export default function LessonEditorPage() {
             </Link>
           </Card>
         ) : lessonData ? (
-          <div className="grid lg:grid-cols-3 gap-6">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(320px,1fr)]">
             {/* Editor */}
             <div className="lg:col-span-2 space-y-6">
               <Card>
@@ -368,114 +380,131 @@ export default function LessonEditorPage() {
                     onChange={handleContentChange}
                     disabled={isSaving}
                     placeholder="Write your lesson content in Markdown..."
+                    className="bg-muted/20"
                   />
                 </CardContent>
               </Card>
             </div>
 
             {/* Sidebar */}
-            <div className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">Status</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <p className="text-sm text-muted-foreground mb-2">Current Status</p>
-                    <Badge variant={lessonData.status === "published" ? "default" : "secondary"}>
-                      {lessonData.status}
-                    </Badge>
-                  </div>
-                  <div className="space-y-2">
-                    <Button
-                      variant="outline"
-                      className="w-full cursor-pointer bg-transparent justify-start"
-                      onClick={handleStatusToggle}
-                      disabled={isSaving}
-                    >
-                      {lessonData.status === "published" ? "Unpublish" : "Publish"}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">Auto-save</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      id="autosave"
-                      checked={autoSaveEnabled}
-                      onChange={(e) => setAutoSaveEnabled(e.target.checked)}
-                      disabled={isSaving}
-                      className="cursor-pointer"
-                    />
-                    <Label htmlFor="autosave" className="cursor-pointer">
-                      Enable auto-save
-                    </Label>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {autoSaveEnabled ? "Auto-saves after you pause for a moment" : "Auto-save is disabled"}
-                  </p>
-                  {saveStatus === "saving" && (
-                    <p className="text-xs text-muted-foreground flex items-center gap-1">
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                      Saving...
-                    </p>
-                  )}
-                  {saveStatus === "saved" && (
-                    <p className="text-xs text-green-600">Saved</p>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">Preview</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <Link href={`/learn/${lessonId}`}>
-                    <Button variant="outline" className="w-full cursor-pointer bg-transparent justify-start">
-                      <Eye className="h-4 w-4 mr-2" />
-                      Preview Lesson
-                    </Button>
-                  </Link>
-                  <Button 
-                    variant="outline" 
-                    className="w-full cursor-pointer bg-transparent justify-start"
-                    onClick={() => {
-                      navigator.clipboard.writeText(`${window.location.origin}/learn/${lessonId}`)
-                      alert("Link copied to clipboard!")
-                    }}
-                  >
-                    <Copy className="h-4 w-4 mr-2" />
-                    Copy Link
-                  </Button>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">Content Stats</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Words</p>
-                    <p className="text-2xl font-bold">{wordCount}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Characters</p>
-                    <p className="text-2xl font-bold">{characterCount}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Created</p>
-                    <p className="text-sm font-medium">{new Date(lessonData.createdAt).toLocaleDateString()}</p>
-                  </div>
-                </CardContent>
-              </Card>
+            <div className="space-y-4">
+              {[
+                {
+                  id: "status",
+                  title: "Status",
+                  content: (
+                    <div className="flex items-center justify-between gap-3 text-sm">
+                      <div className="flex items-center gap-2">
+                        <span className="text-muted-foreground">Current</span>
+                        <Badge variant={lessonData.status === "published" ? "default" : "secondary"}>
+                          {lessonData.status}
+                        </Badge>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="cursor-pointer bg-transparent"
+                        onClick={handleStatusToggle}
+                        disabled={isSaving}
+                      >
+                        {lessonData.status === "published" ? "Unpublish" : "Publish"}
+                      </Button>
+                    </div>
+                  ),
+                },
+                {
+                  id: "autosave",
+                  title: "Auto-save",
+                  content: (
+                    <div className="space-y-2 text-sm">
+                      <label className="flex items-center gap-2 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          id="autosave"
+                          checked={autoSaveEnabled}
+                          onChange={(e) => setAutoSaveEnabled(e.target.checked)}
+                          disabled={isSaving}
+                          className="cursor-pointer"
+                        />
+                        <span>{autoSaveEnabled ? "Enabled" : "Disabled"}</span>
+                      </label>
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        {saveStatus === "saving" && <Loader2 className="h-3 w-3 animate-spin" />}
+                        <span>
+                          {saveStatus === "saving"
+                            ? "Saving…"
+                            : saveStatus === "saved"
+                              ? "Saved"
+                              : "Saves after you pause"}
+                        </span>
+                      </div>
+                    </div>
+                  ),
+                },
+                {
+                  id: "preview",
+                  title: "Preview",
+                  content: (
+                    <div className="grid grid-cols-1 gap-2 text-sm">
+                      <Link href={`/learn/${lessonId}`}>
+                        <Button variant="outline" className="w-full cursor-pointer bg-transparent justify-start">
+                          <Eye className="h-4 w-4 mr-2" />
+                          Preview Lesson
+                        </Button>
+                      </Link>
+                      <Button
+                        variant="outline"
+                        className="w-full cursor-pointer bg-transparent justify-start"
+                        onClick={() => {
+                          navigator.clipboard.writeText(`${window.location.origin}/learn/${lessonId}`)
+                          alert("Link copied to clipboard!")
+                        }}
+                      >
+                        <Copy className="h-4 w-4 mr-2" />
+                        Copy Link
+                      </Button>
+                    </div>
+                  ),
+                },
+                {
+                  id: "stats",
+                  title: "Content Stats",
+                  content: (
+                    <div className="grid grid-cols-2 gap-3 text-sm">
+                      <div className="space-y-1">
+                        <p className="text-xs text-muted-foreground">Words</p>
+                        <p className="text-lg font-semibold">{wordCount}</p>
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-xs text-muted-foreground">Characters</p>
+                        <p className="text-lg font-semibold">{characterCount}</p>
+                      </div>
+                      <div className="space-y-1 col-span-2">
+                        <p className="text-xs text-muted-foreground">Created</p>
+                        <p className="text-sm font-medium">{new Date(lessonData.createdAt).toLocaleDateString()}</p>
+                      </div>
+                    </div>
+                  ),
+                },
+              ].map((section) => {
+                const collapsed = collapsedSections[section.id]
+                return (
+                  <Card key={section.id} className="border-border/70">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 py-3">
+                      <CardTitle className="text-base">{section.title}</CardTitle>
+                      <button
+                        type="button"
+                        aria-label={collapsed ? "Expand section" : "Collapse section"}
+                        onClick={() => toggleSection(section.id)}
+                        className="text-muted-foreground hover:text-foreground transition"
+                      >
+                        {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                      </button>
+                    </CardHeader>
+                    {!collapsed && <CardContent className="space-y-3 pt-0 pb-4">{section.content}</CardContent>}
+                  </Card>
+                )
+              })}
             </div>
           </div>
         ) : null}

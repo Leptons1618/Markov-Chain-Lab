@@ -190,6 +190,7 @@ export default function NewLessonPage() {
                   disabled={isSubmitting}
                   placeholder="Write your lesson content in Markdown format..."
                   height={520}
+                  className="bg-muted/20"
                 />
               </div>
 

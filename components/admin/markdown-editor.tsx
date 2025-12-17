@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
+import React, { useMemo } from "react"
 import dynamic from "next/dynamic"
 import { useTheme } from "next-themes"
 import remarkGfm from "remark-gfm"
@@ -32,6 +32,88 @@ interface MarkdownEditorProps {
   height?: number
 }
 
+const componentRegistry: Record<string, () => Promise<{ default: React.ComponentType<any> }>> = {
+  FlipConvergence: () => import("@/components/demos/FlipConvergence"),
+  FlipCard: () => import("@/components/demos/FlipCard"),
+  BayesianCalculator: () => import("@/components/demos/BayesianCalculator"),
+  PMFPDFExplorer: () => import("@/components/demos/PMFPDFExplorer"),
+  InteractiveVisualization: () => import("@/components/demos/InteractiveVisualization"),
+}
+
+function parseComponentConfig(raw: string): { name: string; props?: any } | null {
+  const txt = (raw || "").trim()
+  if (!txt) return null
+  try {
+    const obj = JSON.parse(txt)
+    if (obj && typeof obj.name === "string") return { name: obj.name, props: obj.props ?? {} }
+  } catch {
+    const lines = txt
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+    const map: Record<string, string> = {}
+    for (const ln of lines) {
+      const m = ln.match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/)
+      if (m) map[m[1]] = m[2]
+    }
+    if (map.name) {
+      let props: any = {}
+      if (map.props) {
+        try {
+          props = JSON.parse(map.props)
+        } catch {
+          props = {}
+        }
+      }
+      return { name: map.name, props }
+    }
+  }
+  return null
+}
+
+function ComponentSkeleton({ label = "Component" }: { label?: string }) {
+  return (
+    <div className="rounded-md border border-border bg-muted/30 p-3 text-sm">
+      <div className="animate-pulse space-y-2">
+        <div className="h-3 w-24 bg-muted rounded" />
+        <div className="h-16 w-full bg-muted rounded" />
+      </div>
+      <span className="sr-only">Loading {label}…</span>
+    </div>
+  )
+}
+
+function EmbedPreview({ code }: { code: string }) {
+  const cfg = useMemo(() => parseComponentConfig(code), [code])
+  const loader = cfg?.name ? componentRegistry[cfg.name] : undefined
+  const LazyComp = React.useMemo(() => (loader ? React.lazy(loader) : null), [loader])
+
+  if (!cfg?.name) {
+    return (
+      <div className="rounded-md border border-destructive/40 bg-destructive/10 text-destructive p-3 text-xs">
+        Invalid component embed. Use {`{"name":"FlipConvergence","props":{}}`}.
+      </div>
+    )
+  }
+
+  if (!loader || !LazyComp) {
+    return (
+      <div className="rounded-md border border-border bg-card p-3 text-xs">
+        Unknown component "{cfg.name}". Available: {Object.keys(componentRegistry).join(", ")}
+      </div>
+    )
+  }
+
+  return (
+    <div className="not-prose my-3">
+      <React.Suspense fallback={<ComponentSkeleton label={cfg.name} />}>
+        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+        <LazyComp {...(cfg.props as any)} />
+      </React.Suspense>
+    </div>
+  )
+}
+
 export function MarkdownEditor({
   value,
   onChange,
@@ -46,6 +128,27 @@ export function MarkdownEditor({
     () => ({
       remarkPlugins: [remarkGfm, remarkMath],
       rehypePlugins: [rehypeSanitize, rehypeKatex, rehypeHighlight],
+      components: {
+        code: ({ inline, className, children, ...props }: any) => {
+          const isComponent = typeof className === "string" && className.includes("language-component")
+          const value = String(children || "").trim()
+          if (isComponent) {
+            return <EmbedPreview code={value} />
+          }
+          if (inline) {
+            return (
+              <code className={className} {...props}>
+                {children}
+              </code>
+            )
+          }
+          return (
+            <pre className="rounded-md bg-muted/40 p-3 overflow-x-auto border border-border" {...props}>
+              <code className={className}>{children}</code>
+            </pre>
+          )
+        },
+      },
     }),
     []
   )
@@ -82,6 +185,22 @@ export function MarkdownEditor({
       },
     }
 
+    const componentCommand: ICommand = {
+      name: "component",
+      keyCommand: "component",
+      buttonProps: { "aria-label": "Insert embedded component" },
+      icon: <span className="text-[11px] font-semibold">Embed</span>,
+      execute: (_state, api) => {
+        const template = [
+          "```component",
+          '{"name":"FlipConvergence","props":{"trials":800,"batch":40}}',
+          "```",
+          "",
+        ].join("\n")
+        api.replaceSelection(template)
+      },
+    }
+
     return [
       commands.title,
       commands.bold,
@@ -103,6 +222,7 @@ export function MarkdownEditor({
       commands.divider,
       calloutCommand,
       mathBlockCommand,
+      componentCommand,
     ] as ICommand[]
   }, [])
 
@@ -115,7 +235,10 @@ export function MarkdownEditor({
   const themeMode = resolvedTheme === "dark" ? "dark" : "light"
 
   return (
-    <div data-color-mode={themeMode} className={cn("rounded-md border border-border bg-card", className)}>
+    <div
+      data-color-mode={themeMode}
+      className={cn("rounded-lg border border-border/70 bg-card/70 shadow-sm overflow-hidden", className)}
+    >
       <MDEditor
         value={value}
         onChange={(val) => onChange(val || "")}
@@ -125,9 +248,14 @@ export function MarkdownEditor({
         enableScroll={false}
         commands={toolbarCommands}
         extraCommands={extraCommands}
-        textareaProps={{ placeholder, disabled }}
+        textareaProps={{
+          placeholder,
+          disabled,
+          className: "bg-background text-foreground",
+        }}
         data-color-mode={themeMode}
         previewOptions={previewOptions}
+        className="bg-transparent"
       />
     </div>
   )
