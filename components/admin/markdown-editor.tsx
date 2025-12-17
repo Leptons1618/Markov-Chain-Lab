@@ -236,8 +236,11 @@ export function MarkdownEditor({
 
   return (
     <div
-      data-color-mode={themeMode}
-      className={cn("rounded-lg border border-border/70 bg-card/70 shadow-sm overflow-hidden", className)}
+        data-color-mode={themeMode}
+        className={cn(
+          "rounded-lg border border-border/70 bg-card/80 shadow-sm overflow-hidden md-editor-dracula",
+          className
+        )}
     >
       <MDEditor
         value={value}

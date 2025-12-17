@@ -39,6 +39,40 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
+/* Markdown editor dark/dracula skin */
+.md-editor-dracula .w-md-editor,
+.md-editor-dracula .w-md-editor-content,
+.md-editor-dracula .w-md-editor-toolbar,
+.md-editor-dracula .w-md-editor-preview {
+  background-color: #1e1f29 !important;
+  color: #f8f8f2;
+}
+
+.md-editor-dracula .w-md-editor-toolbar {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.md-editor-dracula .w-md-editor-toolbar button,
+.md-editor-dracula .w-md-editor-toolbar li button {
+  color: #f8f8f2;
+}
+
+.md-editor-dracula .w-md-editor-toolbar button:hover,
+.md-editor-dracula .w-md-editor-toolbar li button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.md-editor-dracula .w-md-editor-input,
+.md-editor-dracula textarea {
+  background-color: #1e1f29 !important;
+  color: #f8f8f2;
+}
+
+.md-editor-dracula .w-md-editor-preview code,
+.md-editor-dracula .w-md-editor-preview pre {
+  background: rgba(255, 255, 255, 0.06);
+}
+
 .dark {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);

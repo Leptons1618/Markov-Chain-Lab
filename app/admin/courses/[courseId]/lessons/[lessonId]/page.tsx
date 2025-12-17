@@ -293,7 +293,7 @@ export default function LessonEditorPage() {
             </Link>
           </Card>
         ) : lessonData ? (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(320px,1fr)]">
+            <div className="grid gap-6 md:grid-cols-[minmax(0,1.65fr)_minmax(320px,1fr)]">
             {/* Editor */}
             <div className="lg:col-span-2 space-y-6">
               <Card>
