@@ -284,7 +284,7 @@ export default function LessonPage({ params }: { params: any }) {
         {/* Main Content */}
         <div className="max-w-4xl mx-auto">
           <div className="prose prose-lg md:prose-xl max-w-none dark:prose-invert prose-headings:font-bold prose-headings:tracking-tight prose-p:leading-relaxed prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-strong:font-semibold prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm prose-pre:bg-muted/50 prose-pre:border prose-blockquote:border-l-4 prose-blockquote:border-primary/50 prose-blockquote:bg-muted/30 prose-blockquote:pl-4 prose-blockquote:italic">
-            <MarkdownRenderer content={lesson.content} />
+            <MarkdownRenderer content={lesson.content} hideWordStats={true} />
           </div>
 
           {/* Completion Section */}

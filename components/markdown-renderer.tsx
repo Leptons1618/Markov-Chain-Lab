@@ -91,7 +91,15 @@ function CopyButton({
    Top-level component
    --------------------- */
 
-export default function MarkdownRenderer({ content, hideToolbar = false }: { content: string; hideToolbar?: boolean }) {
+export default function MarkdownRenderer({
+  content,
+  hideToolbar = false,
+  hideWordStats = false,
+}: {
+  content: string
+  hideToolbar?: boolean
+  hideWordStats?: boolean
+}) {
   const [libs, setLibs] = useState<any | null>(null)
   const [loadError, setLoadError] = useState(false)
   // removed study/reading modes per UX update
@@ -617,12 +625,14 @@ export default function MarkdownRenderer({ content, hideToolbar = false }: { con
           </button>
         </div>
 
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <FileText className="h-4 w-4" />
-          <span>{wordCount} words</span>
-          <span>•</span>
-          <span>~{readingTimeMinutes} min</span>
-        </div>
+        {!hideWordStats && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <FileText className="h-4 w-4" />
+            <span>{wordCount} words</span>
+            <span>•</span>
+            <span>~{readingTimeMinutes} min</span>
+          </div>
+        )}
       </div>
       )}
       <div className="w-full max-w-full overflow-x-hidden">

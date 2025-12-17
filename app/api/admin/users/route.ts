@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { isAdmin } from '@/lib/admin-auth'
 import { createServiceClient } from '@/lib/supabase/service'
+import { getStore } from '@/lib/server/lms-store'
 
 /**
  * Get all users with their progress and admin status
@@ -85,12 +86,41 @@ export async function GET(request: NextRequest) {
       (userProgress || []).map(up => [up.user_id, up.progress_data || {}])
     )
 
+    const store = getStore()
+    const totalLessonsAvailable = store.lessons.length
+    const courseLessonMap = new Map<string, string[]>()
+    for (const lesson of store.lessons) {
+      const list = courseLessonMap.get(lesson.courseId) || []
+      list.push(lesson.id)
+      courseLessonMap.set(lesson.courseId, list)
+    }
+    const totalCoursesAvailable = Array.from(courseLessonMap.keys()).length
+
+    const computeProgress = (progress: Record<string, any> = {}) => {
+      const completedLessons = store.lessons.filter((lesson) => progress[lesson.id]?.completed).length
+      const totalLessons = totalLessonsAvailable
+      const percentage = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0
+
+      let completedCourses = 0
+      courseLessonMap.forEach((lessonIds) => {
+        if (lessonIds.length === 0) return
+        const allDone = lessonIds.every((id) => progress[id]?.completed)
+        if (allDone) completedCourses += 1
+      })
+
+      return {
+        totalLessons,
+        completedLessons,
+        percentage,
+        totalCourses: totalCoursesAvailable,
+        completedCourses,
+      }
+    }
+
     // Combine user data with progress and admin status
     const usersWithDetails = authUsers.map(authUser => {
       const progress = progressMap.get(authUser.id) || {}
-      const totalLessons = Object.keys(progress).length
-      const completedLessons = Object.values(progress).filter((p: any) => p.completed).length
-      const progressPercentage = totalLessons > 0 ? (completedLessons / totalLessons) * 100 : 0
+      const progressStats = computeProgress(progress)
 
       return {
         id: authUser.id,
@@ -100,9 +130,7 @@ export async function GET(request: NextRequest) {
         lastSignIn: authUser.last_sign_in_at,
         isAdmin: adminUserIds.has(authUser.id),
         progress: {
-          totalLessons,
-          completedLessons,
-          percentage: Math.round(progressPercentage),
+          ...progressStats,
         },
       }
     })
