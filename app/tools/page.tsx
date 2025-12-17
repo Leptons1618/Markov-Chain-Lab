@@ -557,7 +557,7 @@ function ToolsContent() {
     setCurrentPath([])
     setCurrentChar(null)
 
-    const path: Array<{ stateId: string; char: string | null; step: number }> = []
+    let path: Array<{ stateId: string; char: string | null; step: number }> = []
     let currentStateId = initialStates[0].id
 
     // Add initial state
@@ -567,47 +567,86 @@ function ToolsContent() {
     await new Promise((resolve) => setTimeout(resolve, Math.max(50, stringTestSpeed)))
 
     if (hasLabels) {
-      // DFA/NFA mode: use labels
-      for (let i = 0; i < inputString.length; i++) {
-        const char = inputString[i]
-        setCurrentChar(char)
-        const outgoingTransitions = currentChain.transitions.filter(
-          (t) => t.from === currentStateId && t.label === char
-        )
+      // DFA/NFA mode: search for an accepting path (supports NFA branching)
+      type PathStep = { stateId: string; char: string | null; step: number }
+      const queue: Array<{ stateId: string; index: number; path: PathStep[] }> = initialStates.map((s) => ({
+        stateId: s.id,
+        index: 0,
+        path: [{ stateId: s.id, char: null, step: 0 }],
+      }))
+      const visited = new Set<string>()
+      let acceptedPath: PathStep[] | null = null
 
-        if (outgoingTransitions.length === 0) {
-          setStringTestResult({
-            accepted: false,
-            path,
-            error: `No transition from ${currentChain.states.find((s) => s.id === currentStateId)?.name} on '${char}'`,
-          })
-          setIsTestingString(false)
-          // Clear highlights after a delay
-          setTimeout(() => {
-            setHighlightedStateId(null)
-            setHighlightedTransitionId(null)
-            setCurrentChar(null)
-            setCurrentPath([])
-          }, 2000)
-          return
+      while (queue.length > 0 && !acceptedPath) {
+        const current = queue.shift()!
+        const visitKey = `${current.stateId}-${current.index}`
+        if (visited.has(visitKey)) continue
+        visited.add(visitKey)
+
+        // If we've consumed all input, check acceptance
+        if (current.index === inputString.length) {
+          const state = currentChain.states.find((s) => s.id === current.stateId)
+          if (state?.isFinal) {
+            acceptedPath = current.path
+            break
+          }
+          continue
         }
 
-        // Take first matching transition (DFA should have only one)
-        const transition = outgoingTransitions[0]
-        setHighlightedTransitionId(transition.id)
-        setCurrentChar(char)
-        // Update path immediately when transition is highlighted
-        const transitionDelay = Math.max(30, stringTestSpeed / 3)
+        const char = inputString[current.index]
+        const outgoingTransitions = currentChain.transitions.filter(
+          (t) => t.from === current.stateId && t.label === char
+        )
+
+        for (const transition of outgoingTransitions) {
+          queue.push({
+            stateId: transition.to,
+            index: current.index + 1,
+            path: [...current.path, { stateId: transition.to, char, step: current.index + 1 }],
+          })
+        }
+      }
+
+      if (!acceptedPath) {
+        setStringTestResult({
+          accepted: false,
+          path,
+          error: "No accepting path found for this string",
+        })
+        setIsTestingString(false)
+        setTimeout(() => {
+          setHighlightedStateId(null)
+          setHighlightedTransitionId(null)
+          setCurrentChar(null)
+          setCurrentPath([])
+        }, 2000)
+        return
+      }
+
+      // Animate the discovered accepting path
+      currentStateId = acceptedPath[acceptedPath.length - 1].stateId
+      const transitionDelay = Math.max(30, stringTestSpeed / 3)
+      setCurrentPath([acceptedPath[0]])
+      setHighlightedStateId(acceptedPath[0].stateId)
+      await new Promise((resolve) => setTimeout(resolve, Math.max(50, stringTestSpeed)))
+
+      for (let i = 1; i < acceptedPath.length; i++) {
+        const step = acceptedPath[i]
+        const prev = acceptedPath[i - 1]
+        const transition = currentChain.transitions.find(
+          (t) => t.from === prev.stateId && t.to === step.stateId && t.label === step.char
+        )
+        setHighlightedTransitionId(transition?.id || null)
+        setCurrentChar(step.char)
         await new Promise((resolve) => setTimeout(resolve, transitionDelay))
 
-        currentStateId = transition.to
-        path.push({ stateId: currentStateId, char, step: i + 1 })
-        setCurrentPath([...path])
-        setHighlightedStateId(currentStateId)
+        setCurrentPath(acceptedPath.slice(0, i + 1))
+        setHighlightedStateId(step.stateId)
         setHighlightedTransitionId(null)
         setCurrentChar(null)
         await new Promise((resolve) => setTimeout(resolve, Math.max(50, stringTestSpeed - transitionDelay)))
       }
+      path = [...acceptedPath]
     } else {
       // Markov mode: use probabilities (sample deterministically for testing)
       // For testing purposes, we'll use the transition with highest probability

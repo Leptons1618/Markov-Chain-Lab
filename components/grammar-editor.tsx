@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useCallback } from "react"
+import React, { useState, useCallback, useEffect, useMemo } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AlertCircle, CheckCircle, Loader2 } from "lucide-react"
 import { parseGrammar } from "@/lib/grammar-parser"
 import type { Grammar } from "@/lib/grammar"
+import { analyzeGrammar, formatGrammar } from "@/lib/grammar"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 interface GrammarEditorProps {
@@ -27,27 +28,27 @@ B → bB | b`,
   "arithmetic": `E → E + T | T
 T → T * F | F
 F → (E) | id`,
+  "ends-with-01": `S → 0A | 1S
+A → 1B | 0S
+B → ε`,
 }
 
 export function GrammarEditor({ initialGrammar, onConvertToChain }: GrammarEditorProps) {
-  const [text, setText] = useState(() => {
-    if (initialGrammar) {
-      // Convert grammar to text format
-      return initialGrammar.productions
-        .map(p => {
-          const alts = p.alternatives
-            .map(alt => alt.length === 0 ? "ε" : alt.join(""))
-            .join(" | ")
-          return `${p.variable} → ${alts}`
-        })
-        .join("\n")
-    }
-    return ""
-  })
+  const [text, setText] = useState(() => (initialGrammar ? formatGrammar(initialGrammar) : ""))
   const [parseResult, setParseResult] = useState<{ grammar: Grammar | null; errors: any[] } | null>(null)
   const [isParsing, setIsParsing] = useState(false)
   const [selectedExample, setSelectedExample] = useState<string>("")
   const timeoutRef = React.useRef<NodeJS.Timeout | null>(null)
+
+  // Keep editor text in sync when a new initial grammar is provided (e.g., generated from chain)
+  useEffect(() => {
+    if (initialGrammar) {
+      const formatted = formatGrammar(initialGrammar)
+      setText(formatted)
+      const next = parseGrammar(formatted)
+      setParseResult(next)
+    }
+  }, [initialGrammar])
 
   // Parse initial grammar on mount - only if we have initial text
   React.useEffect(() => {
@@ -76,7 +77,7 @@ export function GrammarEditor({ initialGrammar, onConvertToChain }: GrammarEdito
       setIsParsing(false)
       // Don't call onGrammarChange to avoid infinite loops
       // Grammar is only used when converting to chain
-    }, 300)
+    }, 200)
   }, [])
   
   // Cleanup timeout on unmount
@@ -97,9 +98,19 @@ export function GrammarEditor({ initialGrammar, onConvertToChain }: GrammarEdito
 
   const handleConvertToChain = () => {
     if (parseResult?.grammar && onConvertToChain) {
+      const analysis = analyzeGrammar(parseResult.grammar)
+      if (analysis.type === "context-free") {
+        // Provide immediate feedback before attempting conversion
+        return
+      }
       onConvertToChain(parseResult.grammar)
     }
   }
+
+  const grammarAnalysis = useMemo(() => {
+    if (!parseResult?.grammar) return null
+    return analyzeGrammar(parseResult.grammar)
+  }, [parseResult?.grammar])
 
   return (
     <div className="space-y-4">
@@ -127,6 +138,7 @@ export function GrammarEditor({ initialGrammar, onConvertToChain }: GrammarEdito
                 <SelectItem value="balanced">Balanced Parentheses</SelectItem>
                 <SelectItem value="simple">Simple</SelectItem>
                 <SelectItem value="arithmetic">Arithmetic (CFG - Not Regular)</SelectItem>
+                <SelectItem value="ends-with-01">Binary strings ending with 01</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -149,6 +161,11 @@ export function GrammarEditor({ initialGrammar, onConvertToChain }: GrammarEdito
                   <Badge variant="destructive" className="text-xs">
                     <AlertCircle className="h-3 w-3 mr-1" />
                     Invalid
+                  </Badge>
+                )}
+                {grammarAnalysis && (
+                  <Badge variant={grammarAnalysis.type === "regular" ? "secondary" : "destructive"} className="text-[11px]">
+                    {grammarAnalysis.type === "regular" ? "Regular" : "Context-Free"}
                   </Badge>
                 )}
                 {isParsing && (
@@ -195,15 +212,31 @@ B → bB | b`}
             </Alert>
           )}
 
+          {grammarAnalysis && grammarAnalysis.type === "context-free" && (
+            <Alert variant="default" className="border-amber-500/50 bg-amber-50 text-amber-900">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>CFG Detected</AlertTitle>
+              <AlertDescription>
+                <p className="text-xs mt-1">This grammar is context-free. Conversion to DFA/NFA is disabled because only regular grammars can be turned into finite automata.</p>
+              </AlertDescription>
+            </Alert>
+          )}
+
           {/* Convert Button - Always show if onConvertToChain is provided */}
           {onConvertToChain && (
             <Button
               onClick={handleConvertToChain}
               className="w-full"
               variant="default"
-              disabled={!parseResult?.grammar || isParsing}
+              disabled={!parseResult?.grammar || isParsing || grammarAnalysis?.type === "context-free"}
             >
-              {isParsing ? "Parsing..." : parseResult?.grammar ? "Convert to Chain" : "Enter Valid Grammar"}
+              {grammarAnalysis?.type === "context-free"
+                ? "CFG cannot convert"
+                : isParsing
+                ? "Parsing..."
+                : parseResult?.grammar
+                ? "Convert to Chain"
+                : "Enter Valid Grammar"}
             </Button>
           )}
         </CardContent>
