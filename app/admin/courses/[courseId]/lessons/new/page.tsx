@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Save, Loader2, Upload, FileText } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useParams } from "next/navigation"
+import { MarkdownEditor } from "@/components/admin/markdown-editor"
 
 export default function NewLessonPage() {
   const router = useRouter()

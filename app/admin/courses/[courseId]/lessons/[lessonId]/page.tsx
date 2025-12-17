@@ -13,6 +13,9 @@ import { Save, Eye, Copy, Loader2, Upload } from "lucide-react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { fetchLesson, type Lesson } from "@/lib/lms"
+import { MarkdownEditor } from "@/components/admin/markdown-editor"
+
+const AUTOSAVE_DELAY_MS = 1200
 
 export default function LessonEditorPage() {
   const params = useParams()
@@ -36,6 +39,11 @@ export default function LessonEditorPage() {
         const lesson = await fetchLesson(lessonId)
         if (lesson) {
           setLessonData(lesson)
+          lastSavedSnapshot.current = JSON.stringify({
+            title: lesson.title,
+            description: lesson.description,
+            content: lesson.content,
+          })
         } else {
           setError("Lesson not found")
         }
@@ -52,25 +60,32 @@ export default function LessonEditorPage() {
     }
   }, [lessonId])
 
-  // Auto-save functionality
   useEffect(() => {
-    if (!autoSaveEnabled || !lessonData) return
+    if (!autoSaveEnabled && autoSaveTimer.current) {
+      clearTimeout(autoSaveTimer.current)
+      autoSaveTimer.current = null
+    }
+  }, [autoSaveEnabled])
 
-    const timer = setTimeout(() => {
-      handleAutoSave()
-    }, 2000)
-
-    return () => clearTimeout(timer)
-  }, [lessonData, autoSaveEnabled])
+  useEffect(() => {
+    return () => {
+      if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current)
+    }
+  }, [])
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (!lessonData) return
     
     const { name, value } = e.target
-    setLessonData((prev) => ({
-      ...prev!,
-      [name]: value,
-    }))
+    setLessonData((prev) => {
+      if (!prev) return prev
+      const updated = {
+        ...prev,
+        [name]: value,
+      }
+      scheduleAutoSave(updated)
+      return updated
+    })
   }
 
   const handleImportMarkdown = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -107,13 +122,14 @@ export default function LessonEditorPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          title: lessonData.title,
-          description: lessonData.description,
-          content: lessonData.content,
+          title: data.title,
+          description: data.description,
+          content: data.content,
         }),
       })
 
       if (response.ok) {
+        lastSavedSnapshot.current = snapshot
         setSaveStatus("saved")
         setTimeout(() => setSaveStatus("idle"), 2000)
       }
@@ -125,6 +141,10 @@ export default function LessonEditorPage() {
 
   const handleSave = async () => {
     if (!lessonData) return
+    if (autoSaveTimer.current) {
+      clearTimeout(autoSaveTimer.current)
+      autoSaveTimer.current = null
+    }
     
     setIsSaving(true)
     setSaveStatus("saving")
@@ -145,6 +165,11 @@ export default function LessonEditorPage() {
 
       if (response.ok && result.success) {
         setLessonData(result.data)
+        lastSavedSnapshot.current = JSON.stringify({
+          title: result.data.title,
+          description: result.data.description,
+          content: result.data.content,
+        })
         setSaveStatus("saved")
         setTimeout(() => setSaveStatus("idle"), 2000)
       } else {
@@ -300,14 +325,11 @@ export default function LessonEditorPage() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <Textarea
-                    name="content"
+                  <MarkdownEditor
                     value={lessonData.content}
-                    onChange={handleChange}
-                    rows={20}
-                    placeholder="Write your lesson content here..."
+                    onChange={handleContentChange}
                     disabled={isSaving}
-                    className="font-mono text-sm cursor-text"
+                    placeholder="Write your lesson content in Markdown..."
                   />
                 </CardContent>
               </Card>
@@ -358,7 +380,7 @@ export default function LessonEditorPage() {
                     </Label>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    {autoSaveEnabled ? "Changes are automatically saved every 2 seconds" : "Auto-save is disabled"}
+                    {autoSaveEnabled ? "Auto-saves after you pause for a moment" : "Auto-save is disabled"}
                   </p>
                   {saveStatus === "saving" && (
                     <p className="text-xs text-muted-foreground flex items-center gap-1">
@@ -404,11 +426,11 @@ export default function LessonEditorPage() {
                 <CardContent className="space-y-3">
                   <div>
                     <p className="text-sm text-muted-foreground">Words</p>
-                    <p className="text-2xl font-bold">{lessonData.content.split(/\s+/).length}</p>
+                    <p className="text-2xl font-bold">{wordCount}</p>
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Characters</p>
-                    <p className="text-2xl font-bold">{lessonData.content.length}</p>
+                    <p className="text-2xl font-bold">{characterCount}</p>
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Created</p>
