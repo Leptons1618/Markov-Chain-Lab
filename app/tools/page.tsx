@@ -529,11 +529,11 @@ function ToolsContent() {
   const testStringAcceptance = useCallback(async (inputString: string) => {
     const currentChain = chainRef.current
     if (currentChain.states.length === 0) {
-      setStringTestResult({
-        accepted: false,
-        path: [],
-        error: "No states in chain",
-      })
+        setStringTestResult({
+          accepted: false,
+          path: [],
+          error: "No states in chain",
+        })
       return
     }
 
@@ -576,12 +576,17 @@ function ToolsContent() {
       }))
       const visited = new Set<string>()
       let acceptedPath: PathStep[] | null = null
+      let deepestPath: PathStep[] = path
 
       while (queue.length > 0 && !acceptedPath) {
         const current = queue.shift()!
         const visitKey = `${current.stateId}-${current.index}`
         if (visited.has(visitKey)) continue
         visited.add(visitKey)
+
+        if (current.index >= (deepestPath[deepestPath.length - 1]?.step ?? 0)) {
+          deepestPath = current.path
+        }
 
         // If we've consumed all input, check acceptance
         if (current.index === inputString.length) {
@@ -608,9 +613,11 @@ function ToolsContent() {
       }
 
       if (!acceptedPath) {
+        setCurrentPath(deepestPath)
+        setHighlightedStateId(deepestPath[deepestPath.length - 1]?.stateId || null)
         setStringTestResult({
           accepted: false,
-          path,
+          path: deepestPath,
           error: "No accepting path found for this string",
         })
         setIsTestingString(false)
@@ -3307,6 +3314,8 @@ function ToolsContent() {
   }, [chain.states, visibleRect])
 
   const { vx0, vy0, vx1, vy1 } = visibleRect
+  const popoverScale = useMemo(() => Math.max(0.65, Math.min(1, scale)), [scale])
+  const popoverSideOffset = useMemo(() => Math.max(6, Math.round(12 * popoverScale)), [popoverScale])
 
   return (
     <div className="h-screen flex flex-col bg-gradient-to-br from-background via-background to-muted/20">
@@ -4229,8 +4238,9 @@ function ToolsContent() {
                   </Popover.Trigger>
                   <Popover.Content 
                     side="top" 
-                    sideOffset={10} 
-                    className="z-50 rounded-lg border bg-card p-3 shadow-md w-auto min-w-[280px] max-w-[90vw]"
+                    sideOffset={popoverSideOffset}
+                    className="z-50 rounded-lg border bg-card p-3 shadow-md w-auto min-w-[220px] max-w-[90vw] md:max-w-[360px] max-h-[70vh] overflow-auto"
+                    style={{ transform: `scale(${popoverScale})`, transformOrigin: "center bottom" }}
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={(e) => e.stopPropagation()}
                   >

@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -30,6 +30,91 @@ export default function LessonEditorPage() {
   const [error, setError] = useState("")
   const [importingMarkdown, setImportingMarkdown] = useState(false)
   const markdownFileInputRef = useRef<HTMLInputElement>(null)
+  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const lastSavedSnapshot = useRef<string | null>(null)
+
+  const buildSnapshot = (data: Lesson) =>
+    JSON.stringify({
+      title: data.title,
+      description: data.description,
+      content: data.content,
+    })
+
+  const persistLesson = async (dataToSave: Lesson, { isAuto }: { isAuto: boolean }) => {
+    const snapshot = buildSnapshot(dataToSave)
+
+    if (snapshot === lastSavedSnapshot.current) {
+      setSaveStatus("idle")
+      return
+    }
+
+    if (isAuto) {
+      setSaveStatus("saving")
+    } else {
+      setIsSaving(true)
+      setSaveStatus("saving")
+    }
+
+    try {
+      const response = await fetch(`/api/admin/lessons/${lessonId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          title: dataToSave.title,
+          description: dataToSave.description,
+          content: dataToSave.content,
+          status: dataToSave.status,
+        }),
+      })
+
+      const result = await response.json()
+
+      if (response.ok && result.success) {
+        const updatedLesson: Lesson = result.data ?? dataToSave
+        setLessonData(updatedLesson)
+        lastSavedSnapshot.current = buildSnapshot(updatedLesson)
+        setSaveStatus("saved")
+        setTimeout(() => setSaveStatus("idle"), 2000)
+      } else {
+        setError(result?.error || "Failed to save lesson")
+        setSaveStatus("idle")
+      }
+    } catch (error) {
+      console.error("Failed to save lesson:", error)
+      setError("Failed to save lesson. Please try again.")
+      setSaveStatus("idle")
+    } finally {
+      if (isAuto) {
+        autoSaveTimer.current = null
+      } else {
+        setIsSaving(false)
+      }
+    }
+  }
+
+  const scheduleAutoSave = (updatedLesson: Lesson) => {
+    if (!autoSaveEnabled) return
+
+    const snapshot = buildSnapshot(updatedLesson)
+    if (snapshot === lastSavedSnapshot.current) {
+      setSaveStatus("idle")
+      return
+    }
+
+    if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current)
+    autoSaveTimer.current = setTimeout(() => {
+      void persistLesson(updatedLesson, { isAuto: true })
+    }, AUTOSAVE_DELAY_MS)
+  }
+
+  const contentText = lessonData?.content || ""
+  const wordCount = useMemo(() => {
+    if (!contentText.trim()) return 0
+    return contentText.trim().split(/\s+/).length
+  }, [contentText])
+  const characterCount = useMemo(() => contentText.length, [contentText])
 
   // Fetch lesson data
   useEffect(() => {
@@ -39,11 +124,7 @@ export default function LessonEditorPage() {
         const lesson = await fetchLesson(lessonId)
         if (lesson) {
           setLessonData(lesson)
-          lastSavedSnapshot.current = JSON.stringify({
-            title: lesson.title,
-            description: lesson.description,
-            content: lesson.content,
-          })
+          lastSavedSnapshot.current = buildSnapshot(lesson)
         } else {
           setError("Lesson not found")
         }
@@ -77,11 +158,27 @@ export default function LessonEditorPage() {
     if (!lessonData) return
     
     const { name, value } = e.target
+    setError("")
     setLessonData((prev) => {
       if (!prev) return prev
       const updated = {
         ...prev,
         [name]: value,
+      }
+      scheduleAutoSave(updated)
+      return updated
+    })
+  }
+
+  const handleContentChange = (value: string) => {
+    if (!lessonData) return
+
+    setError("")
+    setLessonData((prev) => {
+      if (!prev) return prev
+      const updated = {
+        ...prev,
+        content: value,
       }
       scheduleAutoSave(updated)
       return updated
@@ -95,10 +192,12 @@ export default function LessonEditorPage() {
     setImportingMarkdown(true)
     try {
       const fileContent = await file.text()
-      setLessonData((prev) => ({
-        ...prev!,
+      const updatedLesson = {
+        ...lessonData,
         content: fileContent,
-      }))
+      }
+      setLessonData(updatedLesson)
+      scheduleAutoSave(updatedLesson)
       alert("Markdown content imported successfully!")
     } catch (error) {
       console.error("Import error:", error)
@@ -111,76 +210,14 @@ export default function LessonEditorPage() {
     }
   }
 
-  const handleAutoSave = async () => {
-    if (!lessonData) return
-    
-    setSaveStatus("saving")
-    try {
-      const response = await fetch(`/api/admin/lessons/${lessonId}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          title: data.title,
-          description: data.description,
-          content: data.content,
-        }),
-      })
-
-      if (response.ok) {
-        lastSavedSnapshot.current = snapshot
-        setSaveStatus("saved")
-        setTimeout(() => setSaveStatus("idle"), 2000)
-      }
-    } catch (error) {
-      console.error("Auto-save failed:", error)
-      setSaveStatus("idle")
-    }
-  }
-
   const handleSave = async () => {
     if (!lessonData) return
     if (autoSaveTimer.current) {
       clearTimeout(autoSaveTimer.current)
       autoSaveTimer.current = null
     }
-    
-    setIsSaving(true)
-    setSaveStatus("saving")
-    try {
-      const response = await fetch(`/api/admin/lessons/${lessonId}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          title: lessonData.title,
-          description: lessonData.description,
-          content: lessonData.content,
-        }),
-      })
 
-      const result = await response.json()
-
-      if (response.ok && result.success) {
-        setLessonData(result.data)
-        lastSavedSnapshot.current = JSON.stringify({
-          title: result.data.title,
-          description: result.data.description,
-          content: result.data.content,
-        })
-        setSaveStatus("saved")
-        setTimeout(() => setSaveStatus("idle"), 2000)
-      } else {
-        setError(result.error || "Failed to save lesson")
-      }
-    } catch (error) {
-      console.error("Failed to save lesson:", error)
-      setError("Failed to save lesson. Please try again.")
-    } finally {
-      setIsSaving(false)
-    }
+    await persistLesson(lessonData, { isAuto: false })
   }
 
   const handleStatusToggle = async () => {
@@ -203,6 +240,7 @@ export default function LessonEditorPage() {
 
       if (response.ok && result.success) {
         setLessonData(result.data)
+        lastSavedSnapshot.current = buildSnapshot(result.data)
       } else {
         setError(result.error || "Failed to update lesson status")
       }
