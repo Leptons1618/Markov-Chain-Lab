@@ -24,6 +24,13 @@ This project uses [Playwright](https://playwright.dev/) for automated end-to-end
 - Validates component consistency across themes
 - Ensures no layout shift when switching themes
 
+### 4. README Screenshot Generation (`tests/generate-readme-screenshots.spec.ts`)
+- **Automated documentation screenshots** for README.md
+- Captures all user-facing pages and admin interfaces
+- High-quality 2x resolution screenshots
+- Dark mode screenshots for consistency
+- Run with: `npm run screenshots`
+
 ## Running Tests
 
 ```bash
@@ -41,6 +48,9 @@ npm run test:debug
 
 # View test report
 npm run test:report
+
+# Generate README screenshots
+npm run screenshots
 ```
 
 ## Running Specific Test Suites
@@ -54,6 +64,9 @@ npx playwright test responsive-layout
 
 # Visual regression tests only
 npx playwright test visual-regression
+
+# Generate screenshots only
+npx playwright test generate-readme-screenshots
 ```
 
 ## Test on Specific Browsers

@@ -12,7 +12,8 @@
     "test:ui": "playwright test --ui",
     "test:headed": "playwright test --headed",
     "test:debug": "playwright test --debug",
-    "test:report": "playwright show-report"
+    "test:report": "playwright show-report",
+    "screenshots": "playwright test generate-readme-screenshots --project=chromium"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
