@@ -480,7 +480,7 @@ function ToolsContent() {
       })
       setAutomatonType(isDFA ? "dfa" : "nfa")
     }
-  }, [chain.transitions.length, chain.states.length])
+  }, [chain.transitions, chain.states])
   // Track pinch gesture data
   const pinchRef = useRef<{ mid: { x: number; y: number }; dist: number } | null>(null)
   const [toolboxOpen, setToolboxOpen] = useState(false)
@@ -1273,7 +1273,8 @@ function ToolsContent() {
 
     setIsSimulating(true)
     setSimulationStep(0)
-    const startStateId = chain.states[0].id
+    const explicitInitialState = chain.states.find((s) => s.isInitial === true)
+    const startStateId = explicitInitialState?.id ?? chain.states[0].id
     setCurrentState(startStateId)
     setSimulationMetrics({
       stateVisits: { [startStateId]: 1 },
@@ -1379,7 +1380,7 @@ function ToolsContent() {
       console.error("Error computing convergence analysis:", error)
       setConvergenceAnalysis(null)
     }
-  }, [chain.states.length, chain.transitions.length])
+  }, [chain.states, chain.transitions])
 
   // Phase 2: Compute language analysis when chain changes (for DFA/NFA)
   useEffect(() => {
@@ -1395,7 +1396,7 @@ function ToolsContent() {
       console.error("Error computing language analysis:", error)
       setLanguageAnalysis(null)
     }
-  }, [chain.states.length, chain.transitions.length, automatonType])
+  }, [chain.states, chain.transitions, automatonType])
 
   // Compute grammar from chain
   useEffect(() => {
@@ -2821,9 +2822,12 @@ function ToolsContent() {
               {convergenceAnalysis.convergenceRate !== undefined && (
                 <div className="pt-3 border-t">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">Convergence Rate:</span>
+                    <span className="text-muted-foreground">Convergence Factor (Approx.):</span>
                     <span className="font-medium">{convergenceAnalysis.convergenceRate.toFixed(4)}</span>
                   </div>
+                  <p className="text-[11px] text-muted-foreground mt-1">
+                    Heuristic estimate from empirical contraction during power iteration (not exact spectral gap).
+                  </p>
                 </div>
               )}
 

@@ -326,8 +326,10 @@ export function computeStationaryDistribution(
 }
 
 /**
- * Compute convergence rate (spectral gap)
- * Returns the difference between largest eigenvalue (1) and second-largest eigenvalue
+ * Compute an approximate convergence factor from empirical contraction during power iteration.
+ *
+ * Note: This is NOT an exact spectral-gap computation. It is a practical heuristic based on
+ * how quickly consecutive distribution differences shrink while iterating with matrix powers.
  */
 export function computeConvergenceRate(
   matrix: number[][]
@@ -335,42 +337,46 @@ export function computeConvergenceRate(
   const n = matrix.length
   if (n < 2) return null
 
-  // For small matrices, we can compute eigenvalues directly
-  // For larger matrices, use power iteration to find second eigenvalue
-  if (n <= 10) {
-    // Simple eigenvalue approximation using power iteration
-    // Find second-largest eigenvalue by removing the stationary distribution component
-    try {
-      // Use iterative method to approximate second eigenvalue
-      let v = Array(n).fill(1 / Math.sqrt(n))
-      for (let iter = 0; iter < 100; iter++) {
-        const nextV = Array(n).fill(0)
-        for (let i = 0; i < n; i++) {
-          for (let j = 0; j < n; j++) {
-            nextV[j] += v[i] * matrix[i][j]
-          }
-        }
-        // Normalize
-        const norm = Math.sqrt(nextV.reduce((sum, val) => sum + val * val, 0))
-        if (norm > 1e-10) {
-          v = nextV.map((val) => val / norm)
-        } else {
-          break
+  try {
+    const maxIterations = 120
+    let distribution = Array(n).fill(1 / n)
+    let previousDiff: number | null = null
+    const ratios: number[] = []
+
+    for (let iter = 0; iter < maxIterations; iter++) {
+      const nextDistribution = Array(n).fill(0)
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          nextDistribution[j] += distribution[i] * matrix[i][j]
         }
       }
 
-      // Estimate eigenvalue
-      const eigenvalue = v.reduce((sum, val, i) => {
-        const product = v.reduce((s, vj, j) => s + vj * matrix[i][j], 0)
-        return sum + val * product
-      }, 0)
+      const diff = Math.max(
+        ...distribution.map((val, idx) => Math.abs(val - nextDistribution[idx]))
+      )
 
-      return Math.max(0, 1 - Math.abs(eigenvalue))
-    } catch {
-      return null
+      if (previousDiff !== null && previousDiff > 1e-12) {
+        const ratio = diff / previousDiff
+        if (Number.isFinite(ratio) && ratio >= 0 && ratio <= 1.2) {
+          ratios.push(ratio)
+        }
+      }
+
+      distribution = nextDistribution
+      previousDiff = diff
     }
-  }
 
-  // For larger matrices, return null (would need more sophisticated methods)
-  return null
+    if (ratios.length < 5) return null
+
+    // Use tail median for stability against early-iteration transients.
+    const tail = ratios.slice(-10).sort((a, b) => a - b)
+    const median = tail[Math.floor(tail.length / 2)]
+    if (!Number.isFinite(median)) return null
+
+    // Return a user-friendly factor in [0, 1], where higher implies faster contraction.
+    const factor = 1 - Math.max(0, Math.min(1, median))
+    return Number.isFinite(factor) ? factor : null
+  } catch {
+    return null
+  }
 }

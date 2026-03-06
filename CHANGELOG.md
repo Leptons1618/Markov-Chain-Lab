@@ -18,6 +18,26 @@ All notable changes to this project will be documented in this file.
 - **Guest Mode**: Enhanced login flow to properly transition from guest mode to authenticated mode
 - **Guest Mode Messages**: Shortened guest mode warning messages for better UX
 
+### Fixed
+- **Tools Analysis Reactivity**: Fixed stale recomputation triggers in `app/tools/page.tsx`
+  - Convergence analysis now recomputes when transition values change (not only counts)
+  - Language analysis now recomputes when labels/probabilities change (not only counts)
+  - Automaton auto-detection now updates correctly when transition labels change
+- **Simulation Start Semantics**: Updated simulation start logic in `app/tools/page.tsx`
+  - Simulation now starts from explicit initial state when available
+  - Falls back to first state only when no initial state is defined
+- **Grammar Conversion Correctness**: Fixed terminal-only production conversion in `lib/grammar-parser.ts`
+  - Productions like `A -> a` now create an `a` transition to a synthetic final sink state
+  - Removed incorrect behavior that marked source state as final (which implied epsilon acceptance)
+- **Convergence Metric Semantics**: Hardened convergence metric in `lib/markov-analysis.ts` and tools UI
+  - Replaced misleading spectral-gap framing with empirical contraction approximation
+  - Updated UI label to `Convergence Factor (Approx.)`
+  - Added user-facing caveat that metric is heuristic and not exact spectral gap
+
+### Added
+- Regression tests for terminal-only grammar conversion edge cases in `tests/grammar-parser.spec.ts`
+- Unit-style Playwright config for logic tests without app web server (`playwright.unit.config.ts`)
+
 ### Removed
 - AWS Amplify deployment configuration (`amplify.yml`)
 - Password-based admin authentication system
