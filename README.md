@@ -213,7 +213,13 @@ Comprehensive guides for development, setup, and usage:
 
 | Document | Description |
 |----------|-------------|
-| **[Architecture](docs/ARCHITECTURE.md)** | System design and technical decisions |
+| **[Documentation Hub](docs/README.md)** | Canonical docs index and legacy mapping |
+| **[Architecture V2](docs/ARCHITECTURE_V2.md)** | Target modular architecture (vertical slices + ports/adapters) |
+| **[System Design V2](docs/SYSTEM_DESIGN_V2.md)** | Runtime design, boundaries, contracts, and reliability |
+| **[Implementation Plan V2](docs/IMPLEMENTATION_PLAN_V2.md)** | Sequenced rollout plan for next iterations |
+| **[AI Agent Context](docs/AI_AGENT_CONTEXT.md)** | Execution context, guardrails, and done criteria for agents |
+| **[Agent Work Queue](docs/agents/WORK_QUEUE.md)** | Prioritized todo backlog with acceptance criteria |
+| **[Legacy Architecture](docs/ARCHITECTURE.md)** | Historical architecture notes (non-canonical) |
 | **[Features](docs/FEATURES.md)** | Complete feature list and capabilities |
 | **[Interactive Tools](docs/INTERACTIVE_TOOLS_INVENTORY.md)** | All interactive components and demos |
 | **[Testing Guide](docs/TESTING_GUIDE.md)** | Playwright test suite and visual regression |
@@ -279,6 +285,12 @@ Vercel automatically detects Next.js and configures the build. Add custom domain
 ---
 
 ## Roadmap
+
+The canonical roadmap for upcoming implementation is now:
+- [Implementation Plan V2](docs/IMPLEMENTATION_PLAN_V2.md)
+- [Agent Work Queue](docs/agents/WORK_QUEUE.md)
+
+The section below is retained as high-level historical context.
 
 ### Completed
 - Visual Chain Builder with drag-and-drop

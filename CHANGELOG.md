@@ -34,6 +34,15 @@ All notable changes to this project will be documented in this file.
 - Authentication setup guide (`docs/AUTHENTICATION_SETUP.md`)
 - Real-time admin privilege monitoring using Supabase Realtime
 - Enhanced identity management with user details page, pagination, and admin actions
+- Documentation reorganization hub (`docs/README.md`) to separate canonical vs legacy docs
+- New architecture blueprint (`docs/ARCHITECTURE_V2.md`) using modular monolith + vertical slices + ports/adapters
+- New runtime/system design reference (`docs/SYSTEM_DESIGN_V2.md`)
+- New phased implementation plan (`docs/IMPLEMENTATION_PLAN_V2.md`)
+- AI agent execution context (`docs/AI_AGENT_CONTEXT.md`)
+- AI-agent work planning artifacts:
+  - `docs/agents/WORK_QUEUE.md`
+  - `docs/agents/TASK_TEMPLATE.md`
+  - `docs/agents/ITERATION_CHECKLIST.md`
 
 ## [Previous Versions]
 
