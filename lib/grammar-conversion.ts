@@ -3,27 +3,10 @@
  * Convert between automata (chains) and grammars
  */
 
+import type { AnalysisChain as MarkovChain, AnalysisState as State, Transition } from "@/core/domain/types"
 import type { Grammar, ProductionRule } from "./grammar"
 
-export interface State {
-  id: string
-  name: string
-  isInitial?: boolean
-  isFinal?: boolean
-}
-
-export interface Transition {
-  id: string
-  from: string
-  to: string
-  probability: number
-  label?: string
-}
-
-export interface MarkovChain {
-  states: State[]
-  transitions: Transition[]
-}
+export type { MarkovChain, State, Transition }
 
 /**
  * Convert DFA/NFA to Regular Grammar

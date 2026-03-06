@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/client"
 import { User } from "@supabase/supabase-js"
 import { isGuestMode, setGuestMode, type AuthState } from "@/lib/auth"
 import { loadProgressFromSupabase, syncProgressToSupabase, mergeProgress } from "@/lib/progress-sync"
+import { hydrateUserSettingsForSession } from "@/lib/user-settings-sync"
+import { applyUserSettingsClasses, defaultUserSettings, writeUserSettings } from "@/lib/user-settings"
 
 interface AuthContextType extends AuthState {
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>
@@ -56,6 +58,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const guest = isGuestMode()
           setIsGuest(guest)
           setUser(null)
+          if (!guest && typeof window !== 'undefined') {
+            writeUserSettings(defaultUserSettings)
+            applyUserSettingsClasses(defaultUserSettings)
+          }
           setLoading(false)
           return
         }
@@ -66,6 +72,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const guest = isGuestMode()
         setIsGuest(guest)
         setUser(null)
+        if (!guest && typeof window !== 'undefined') {
+          writeUserSettings(defaultUserSettings)
+          applyUserSettingsClasses(defaultUserSettings)
+        }
         setLoading(false)
         return
       }
@@ -75,6 +85,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setIsGuest(false)
         setGuestMode(false)
         setUser(session.user)
+        setTimeout(async () => {
+          try {
+            const settingsResult = await hydrateUserSettingsForSession()
+            applyUserSettingsClasses(settingsResult.settings)
+          } catch (error) {
+            console.error('Failed to hydrate user settings for active session:', error)
+          }
+        }, 100)
         setLoading(false)
         
         // Continue with verification below
@@ -83,6 +101,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const guest = isGuestMode()
         setIsGuest(guest)
         setUser(null)
+        if (!guest && typeof window !== 'undefined') {
+          writeUserSettings(defaultUserSettings)
+          applyUserSettingsClasses(defaultUserSettings)
+        }
         setLoading(false)
         return
       }
@@ -124,6 +146,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const guest = isGuestMode()
         setIsGuest(guest)
         setUser(null)
+        if (!guest && typeof window !== 'undefined') {
+          writeUserSettings(defaultUserSettings)
+          applyUserSettingsClasses(defaultUserSettings)
+        }
         setLoading(false)
         return
       }
@@ -157,6 +183,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setIsGuest(false)
         setGuestMode(false)
         if (typeof window !== 'undefined') {
+          writeUserSettings(defaultUserSettings)
+          applyUserSettingsClasses(defaultUserSettings)
           sessionStorage.clear()
         }
         return
@@ -176,7 +204,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         
         // Create initial user_progress record on sign-up/sign-in
-        if (event === 'SIGNED_UP' || event === 'SIGNED_IN') {
+        if (event === 'SIGNED_IN') {
           try {
             // Small delay to ensure session is fully established
             setTimeout(async () => {
@@ -194,6 +222,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         
         // Sync progress from Supabase when user signs in
         // Add delay to ensure session is ready
+        setTimeout(async () => {
+          try {
+            const settingsResult = await hydrateUserSettingsForSession()
+            applyUserSettingsClasses(settingsResult.settings)
+          } catch (error) {
+            console.error('Failed to hydrate user settings on sign in:', error)
+          }
+        }, 250)
+
         setTimeout(async () => {
           try {
             const { progress: remoteProgress, error: progressError } = await loadProgressFromSupabase()

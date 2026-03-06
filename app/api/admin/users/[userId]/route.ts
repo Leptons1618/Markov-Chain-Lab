@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { isAdmin } from '@/lib/admin-auth'
 import { createServiceClient } from '@/lib/supabase/service'
+import { getStore } from '@/lib/server/lms-store'
 
 /**
  * Get detailed user information
@@ -58,17 +59,34 @@ export async function GET(
       .single()
 
     const progress = userProgress?.progress_data || {}
-    const totalLessons = Object.keys(progress).length
-    const completedLessons = Object.values(progress).filter((p: any) => p.completed).length
+
+    const store = getStore()
+    const totalLessons = store.lessons.length
+    const completedLessons = store.lessons.filter((lesson) => progress[lesson.id]?.completed).length
     const progressPercentage = totalLessons > 0 ? (completedLessons / totalLessons) * 100 : 0
 
+    const courseLessonMap = new Map<string, string[]>()
+    for (const lesson of store.lessons) {
+      const list = courseLessonMap.get(lesson.courseId) || []
+      list.push(lesson.id)
+      courseLessonMap.set(lesson.courseId, list)
+    }
+    let completedCourses = 0
+    courseLessonMap.forEach((lessonIds) => {
+      if (lessonIds.length === 0) return
+      const allDone = lessonIds.every((id) => progress[id]?.completed)
+      if (allDone) completedCourses += 1
+    })
+
     // Get detailed lesson progress
-    const lessonProgress = Object.entries(progress).map(([lessonId, progressData]: [string, any]) => ({
-      lessonId,
-      completed: progressData.completed || false,
-      lastAccessed: progressData.lastAccessed || null,
-      progress: progressData.progress || 0,
-    }))
+    const lessonProgress = Object.entries(progress)
+      .filter(([lessonId]) => store.lessons.some((l) => l.id === lessonId))
+      .map(([lessonId, progressData]: [string, any]) => ({
+        lessonId,
+        completed: progressData.completed || false,
+        lastAccessed: progressData.lastAccessed || null,
+        progress: progressData.progress || 0,
+      }))
 
     return NextResponse.json({
       user: {
@@ -89,6 +107,8 @@ export async function GET(
         totalLessons,
         completedLessons,
         percentage: Math.round(progressPercentage),
+        totalCourses: Array.from(courseLessonMap.keys()).length,
+        completedCourses,
         lessonProgress,
       },
     })

@@ -1,12 +1,13 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useAuth } from "./auth-provider"
 import { AuthDialog } from "./auth-dialog"
 import { DeleteAccountDialog } from "./delete-account-dialog"
-import { User, LogOut, AlertCircle, Trash2 } from "lucide-react"
+import { User, LogOut, AlertCircle, Settings, Trash2 } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,6 +43,12 @@ export function AuthButton() {
                 {getGuestModeWarning()}
               </AlertDescription>
             </Alert>
+            <DropdownMenuItem asChild>
+              <Link href="/settings">
+                <Settings className="h-4 w-4 mr-2" />
+                Settings
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setAuthDialogOpen(true)}>
               Sign In to Save Progress
             </DropdownMenuItem>
@@ -75,6 +82,12 @@ export function AuthButton() {
               </DropdownMenuLabel>
             )}
           <DropdownMenuSeparator />
+          <DropdownMenuItem asChild>
+            <Link href="/settings">
+              <Settings className="h-4 w-4 mr-2" />
+              Settings
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuItem 
             onClick={async () => {
               await signOut()

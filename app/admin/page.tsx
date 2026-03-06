@@ -1,250 +1,215 @@
-"use client"
-
-import type React from "react"
-
-import { useState, useEffect } from "react"
+import Link from "next/link"
+import { redirect } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { BookOpen, Plus, Users, Loader2, HelpCircle, Sparkles } from "lucide-react"
-import Link from "next/link"
-import { fetchCourses, fetchLessonsByCourse, type Course, type Lesson } from "@/lib/lms"
+import { BookOpen, Compass, HelpCircle, Plus, ShieldCheck, Sparkles, Users } from "lucide-react"
 
-export default function AdminPage() {
-  const [courses, setCourses] = useState<Course[]>([])
-  const [allLessons, setAllLessons] = useState<Lesson[]>([])
-  const [practiceQuestionsCount, setPracticeQuestionsCount] = useState<number | null>(null)
-  const [examplesCount, setExamplesCount] = useState<number | null>(null)
-  const [loading, setLoading] = useState(false)
+import { Badge } from "@/components/ui/badge"
+import { getCurrentAdmin } from "@/lib/admin-auth"
+import { getStore } from "@/lib/server/lms-store"
+import { createServiceClient } from "@/lib/supabase/service"
 
-  // Load data on mount
-  useEffect(() => {
-    loadDashboardData()
-  }, [])
+function formatDate(date: Date) {
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  })
+}
 
-  const loadDashboardData = async () => {
-    setLoading(true)
-    try {
-      const fetchedCourses = await fetchCourses()
-      setCourses(fetchedCourses)
-      
-      // Load lessons for all courses
-      const lessonsPromises = fetchedCourses.map(course => fetchLessonsByCourse(course.id))
-      const lessonsArrays = await Promise.all(lessonsPromises)
-      const flatLessons = lessonsArrays.flat()
-      setAllLessons(flatLessons)
+function formatTime(date: Date) {
+  return date.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  })
+}
 
-      // Load practice questions count
-      try {
-        const questionsResponse = await fetch("/api/admin/practice-questions")
-        const questionsData = await questionsResponse.json()
-        if (questionsData.success) {
-          setPracticeQuestionsCount(questionsData.data?.length || 0)
-        }
-      } catch (error) {
-        console.error("Failed to load practice questions count:", error)
-        setPracticeQuestionsCount(0)
-      }
-
-      // Load examples count
-      try {
-        const examplesResponse = await fetch("/api/admin/examples")
-        const examplesData = await examplesResponse.json()
-        if (examplesData.success) {
-          setExamplesCount(examplesData.data?.length || 0)
-        }
-      } catch (error) {
-        console.error("Failed to load examples count:", error)
-        setExamplesCount(0)
-      }
-    } catch (error) {
-      console.error("Failed to load dashboard data:", error)
-    } finally {
-      setLoading(false)
-    }
+export default async function AdminPage() {
+  const adminUser = await getCurrentAdmin()
+  if (!adminUser) {
+    redirect("/learn")
   }
 
-  // Admin dashboard
+  const store = getStore()
+  const serviceClient = createServiceClient()
+
+  const [practiceQuestionsResult, examplesResult, adminUsersResult] = await Promise.all([
+    serviceClient.from("practice_questions").select("id, status"),
+    serviceClient.from("examples").select("id, status"),
+    serviceClient.from("admin_users").select("user_id"),
+  ])
+
+  const practiceQuestions = practiceQuestionsResult.data ?? []
+  const examples = examplesResult.data ?? []
+  const adminUsers = adminUsersResult.data ?? []
+
+  const recentLessons = [...store.lessons]
+    .sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime())
+    .slice(0, 6)
+
+  const publishedCourses = store.courses.filter((course) => course.status === "published").length
+  const publishedLessons = store.lessons.filter((lesson) => lesson.status === "published").length
+  const publishedQuestions = practiceQuestions.filter((question) => question.status === "published").length
+  const publishedExamples = examples.filter((example) => example.status === "published").length
+
+  const statCards = [
+    {
+      href: "/admin/courses",
+      label: "Courses",
+      value: store.courses.length,
+      detail: `${publishedCourses} published`,
+      icon: BookOpen,
+    },
+    {
+      href: "/admin/courses",
+      label: "Lessons",
+      value: store.lessons.length,
+      detail: `${publishedLessons} published`,
+      icon: Compass,
+    },
+    {
+      href: "/admin/practice-questions",
+      label: "Practice sets",
+      value: practiceQuestions.length,
+      detail: `${publishedQuestions} published`,
+      icon: HelpCircle,
+    },
+    {
+      href: "/admin/examples",
+      label: "Examples",
+      value: examples.length,
+      detail: `${publishedExamples} published`,
+      icon: Sparkles,
+    },
+    {
+      href: "/admin/identity",
+      label: "Admins",
+      value: adminUsers.length,
+      detail: `Signed in as ${adminUser.email}`,
+      icon: ShieldCheck,
+    },
+  ]
+
   return (
     <div className="space-y-8">
-          {/* Welcome Section */}
-          <div className="space-y-2">
-            <h1 className="text-3xl font-bold">Dashboard</h1>
-            <p className="text-muted-foreground">Manage courses, lessons, and educational content</p>
+      <section className="rounded-[2rem] border border-border/60 bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.12),transparent_34%),linear-gradient(180deg,rgba(255,255,255,0.02),transparent)] p-6 shadow-[0_24px_90px_rgba(15,23,42,0.08)]">
+        <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
+          <div className="space-y-3">
+            <Badge variant="secondary" className="rounded-full px-3 py-1 text-[11px] uppercase tracking-[0.18em]">
+              Admin Control Room
+            </Badge>
+            <div className="space-y-2">
+              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Content operations without the empty-state lag.</h1>
+              <p className="max-w-3xl text-sm leading-6 text-muted-foreground sm:text-base">
+                Review publishing coverage, jump straight into lesson maintenance, and manage privileged access from a dashboard that loads with the data already in place.
+              </p>
+            </div>
           </div>
 
-          {/* Quick Actions */}
-          <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-4">
-            <Link href="/admin/courses">
-              <Card className="p-6 hover:shadow-lg transition-shadow cursor-pointer h-full">
-                <div className="flex items-start justify-between">
-                  <div className="space-y-2">
-                    <p className="text-sm text-muted-foreground">Manage Courses</p>
-                    <p className="text-2xl font-bold">
-                      {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : courses.length}
-                    </p>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild>
+              <Link href="/admin/courses/new">
+                <Plus className="mr-2 h-4 w-4" />
+                New course
+              </Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href="/admin/identity">
+                <Users className="mr-2 h-4 w-4" />
+                Manage access
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+        {statCards.map((card) => {
+          const Icon = card.icon
+          return (
+            <Link key={card.label} href={card.href}>
+              <Card className="h-full border-border/60 bg-card/85 transition-all hover:-translate-y-0.5 hover:shadow-lg">
+                <CardContent className="flex h-full flex-col justify-between p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm text-muted-foreground">{card.label}</p>
+                      <p className="mt-2 text-3xl font-semibold tracking-tight">{card.value}</p>
+                    </div>
+                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                      <Icon className="h-5 w-5" />
+                    </div>
                   </div>
-                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                    <BookOpen className="h-5 w-5 text-primary" />
-                  </div>
-                </div>
+                  <p className="mt-4 text-xs leading-5 text-muted-foreground">{card.detail}</p>
+                </CardContent>
               </Card>
             </Link>
+          )
+        })}
+      </section>
 
-            <Link href="/admin/courses/new">
-              <Card className="p-6 hover:shadow-lg transition-shadow cursor-pointer h-full">
-                <div className="flex items-start justify-between">
-                  <div className="space-y-2">
-                    <p className="text-sm text-muted-foreground">Create New</p>
-                    <p className="text-2xl font-bold">+</p>
-                  </div>
-                  <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center">
-                    <Plus className="h-5 w-5 text-accent" />
-                  </div>
-                </div>
-              </Card>
-            </Link>
-
-            <Link href="/admin/practice-questions">
-              <Card className="p-6 hover:shadow-lg transition-shadow cursor-pointer h-full">
-                <div className="flex items-start justify-between">
-                  <div className="space-y-2">
-                    <p className="text-sm text-muted-foreground">Practice Questions</p>
-                    <p className="text-2xl font-bold">
-                      {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : practiceQuestionsCount ?? 0}
-                    </p>
-                  </div>
-                  <div className="w-10 h-10 rounded-lg bg-chart-4/10 flex items-center justify-center">
-                    <HelpCircle className="h-5 w-5 text-chart-4" />
-                  </div>
-                </div>
-              </Card>
-            </Link>
-
-            <Link href="/admin/examples">
-              <Card className="p-6 hover:shadow-lg transition-shadow cursor-pointer h-full">
-                <div className="flex items-start justify-between">
-                  <div className="space-y-2">
-                    <p className="text-sm text-muted-foreground">Examples</p>
-                    <p className="text-2xl font-bold">
-                      {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : examplesCount ?? 0}
-                    </p>
-                  </div>
-                  <div className="w-10 h-10 rounded-lg bg-chart-2/10 flex items-center justify-center">
-                    <Sparkles className="h-5 w-5 text-chart-2" />
-                  </div>
-                </div>
-              </Card>
-            </Link>
-
-            <Link href="/admin/identity">
-              <Card className="p-6 hover:shadow-lg transition-shadow cursor-pointer h-full">
-                <div className="flex items-start justify-between">
-                  <div className="space-y-2">
-                    <p className="text-sm text-muted-foreground">Identity</p>
-                    <p className="text-2xl font-bold">👥</p>
-                  </div>
-                  <div className="w-10 h-10 rounded-lg bg-chart-3/10 flex items-center justify-center">
-                    <Users className="h-5 w-5 text-chart-3" />
-                  </div>
-                </div>
-              </Card>
-            </Link>
-
-            <Card className="p-6 bg-muted/50">
-              <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">Total Lessons</p>
-                <p className="text-2xl font-bold">
-                  {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : allLessons.length}
-                </p>
+      <section className="grid gap-6 xl:grid-cols-[1.3fr_0.9fr]">
+        <Card className="border-border/60 bg-card/85">
+          <CardHeader>
+            <CardTitle>Recent lesson updates</CardTitle>
+            <CardDescription>The latest content changes across the curriculum.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {recentLessons.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border/60 px-4 py-10 text-center text-sm text-muted-foreground">
+                No lessons exist yet. Create your first course to start building the curriculum.
               </div>
-            </Card>
-          </div>
-
-          {/* Recent Activity */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent Updates</CardTitle>
-              <CardDescription>Latest content modifications</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {loading ? (
-                <div className="flex items-center justify-center py-8">
-                  <Loader2 className="h-6 w-6 animate-spin mr-2" />
-                  <span className="text-muted-foreground">Loading recent activity...</span>
-                </div>
-              ) : allLessons.length === 0 ? (
-                <div className="text-center py-8">
-                  <p className="text-muted-foreground">No lessons created yet</p>
-                  <Link href="/admin/courses/new" className="mt-4 inline-block">
-                    <Button className="cursor-pointer">
-                      <Plus className="h-4 w-4 mr-2" />
-                      Create Your First Course
-                    </Button>
-                  </Link>
-                </div>
-              ) : (() => {
-                // Filter lessons updated in the last 3 days
-                const threeDaysAgo = new Date()
-                threeDaysAgo.setDate(threeDaysAgo.getDate() - 3)
-                
-                const recentLessons = allLessons
-                  .filter(lesson => {
-                    const updatedDate = new Date(lesson.updatedAt)
-                    return updatedDate >= threeDaysAgo
-                  })
-                  .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
-                
-                if (recentLessons.length === 0) {
+            ) : (
+              <div className="space-y-3">
+                {recentLessons.map((lesson) => {
+                  const course = store.courses.find((item) => item.id === lesson.courseId)
                   return (
-                    <div className="text-center py-8">
-                      <p className="text-muted-foreground">No content updated in the last 3 days</p>
+                    <div key={lesson.id} className="flex flex-col gap-3 rounded-2xl border border-border/50 bg-background/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-medium text-foreground">{lesson.title}</p>
+                          <Badge variant={lesson.status === "published" ? "default" : "secondary"}>{lesson.status}</Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground">{course?.title || "Unassigned course"}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Updated {formatDate(lesson.updatedAt)} at {formatTime(lesson.updatedAt)}
+                        </p>
+                      </div>
+                      <Button variant="outline" size="sm" asChild>
+                        <Link href={`/admin/courses/${lesson.courseId}/lessons/${lesson.id}`}>Open editor</Link>
+                      </Button>
                     </div>
                   )
-                }
-                
-                return (
-                  <div className="space-y-4">
-                    {recentLessons.map((lesson) => {
-                      const course = courses.find(c => c.id === lesson.courseId)
-                      const updatedDate = new Date(lesson.updatedAt)
-                      const formattedDate = updatedDate.toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric'
-                      })
-                      const formattedTime = updatedDate.toLocaleTimeString('en-US', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        hour12: true
-                      })
-                      
-                      return (
-                        <div key={lesson.id} className="flex items-center justify-between py-3 border-b border-border last:border-b-0">
-                          <div className="flex-1 min-w-0">
-                            <p className="font-medium truncate">{lesson.title}</p>
-                            <div className="flex flex-wrap items-center gap-2 mt-1">
-                              <p className="text-sm text-muted-foreground">
-                                {course?.title}
-                              </p>
-                              <span className="text-muted-foreground">•</span>
-                              <p className="text-sm text-muted-foreground">
-                                Updated {formattedDate} at {formattedTime}
-                              </p>
-                            </div>
-                          </div>
-                          <Link href={`/admin/courses/${lesson.courseId}/lessons/${lesson.id}`} className="ml-4 shrink-0">
-                            <Button variant="outline" size="sm" className="cursor-pointer bg-transparent">
-                              Edit
-                            </Button>
-                          </Link>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )
-              })()}
-            </CardContent>
-          </Card>
-        </div>
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/60 bg-card/85">
+          <CardHeader>
+            <CardTitle>Publishing health</CardTitle>
+            <CardDescription>Quick checks to keep the learning experience coherent.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="rounded-2xl border border-border/50 bg-background/60 p-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Curriculum coverage</p>
+              <p className="mt-2 text-2xl font-semibold">{publishedLessons}/{store.lessons.length}</p>
+              <p className="mt-1 text-sm text-muted-foreground">Lessons currently published and visible to learners.</p>
+            </div>
+            <div className="rounded-2xl border border-border/50 bg-background/60 p-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Practice readiness</p>
+              <p className="mt-2 text-2xl font-semibold">{publishedQuestions}/{practiceQuestions.length}</p>
+              <p className="mt-1 text-sm text-muted-foreground">Practice questions available to support the current lesson inventory.</p>
+            </div>
+            <div className="rounded-2xl border border-border/50 bg-background/60 p-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Example library</p>
+              <p className="mt-2 text-2xl font-semibold">{publishedExamples}/{examples.length}</p>
+              <p className="mt-1 text-sm text-muted-foreground">Published worked examples ready for the learning flow and tools workbench.</p>
+            </div>
+          </CardContent>
+        </Card>
+      </section>
+    </div>
   )
 }

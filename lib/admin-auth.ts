@@ -28,13 +28,13 @@ export async function isAdmin(userId: string): Promise<boolean> {
       .single()
 
     if (error && error.code !== 'PGRST116') { // PGRST116 = no rows returned
-      console.error('Error checking admin status:', error)
+      console.error('[isAdmin] Error checking admin status:', error)
       return false
     }
 
     return !!data
   } catch (error) {
-    console.error('Failed to check admin status:', error)
+    console.error('[isAdmin] Failed to check admin status:', error)
     return false
   }
 }

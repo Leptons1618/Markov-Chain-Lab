@@ -8,6 +8,7 @@ import Link from "next/link"
 import { useParams } from "next/navigation"
 import MarkdownRenderer from "@/components/markdown-renderer"
 import { fetchLesson } from "@/lib/lms"
+import { LoadingSprite } from "@/components/ui/loading-sprite"
 
 function MarkdownSection({ lessonId }: { lessonId: string }) {
   const [content, setContent] = useState<string>("")
@@ -24,7 +25,11 @@ function MarkdownSection({ lessonId }: { lessonId: string }) {
   }, [lessonId])
 
   if (loading) {
-    return <div className="text-sm text-muted-foreground">Loading content…</div>
+    return (
+      <div className="py-8">
+        <LoadingSprite compact variant="rabbit" title="Loading preview" subtitle="Rabbit is arranging the lesson preview." />
+      </div>
+    )
   }
   return <MarkdownRenderer content={content} />
 }

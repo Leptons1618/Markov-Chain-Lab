@@ -14,6 +14,8 @@ import { getRewardStats } from "@/lib/rewards"
 import { RewardsDisplay } from "@/components/rewards-display"
 import { useAuth } from "@/components/auth/auth-provider"
 import { syncProgressToSupabase } from "@/lib/progress-sync"
+import { defaultUserSettings, readUserSettings } from "@/lib/user-settings"
+import { LoadingSprite } from "@/components/ui/loading-sprite"
 
 // Progress tracking types
 interface LessonProgress {
@@ -34,6 +36,7 @@ export default function LearnPage() {
   const [progress, setProgress] = useState<ProgressData>({})
   // Prefetched lessons per course to compute progress instantly and avoid flicker when switching
   const [courseLessonsMap, setCourseLessonsMap] = useState<Record<string, Lesson[]>>({})
+  const [userSettings, setUserSettings] = useState(defaultUserSettings)
   const { user, isGuest } = useAuth()
 
   // Load progress from localStorage
@@ -46,6 +49,10 @@ export default function LearnPage() {
         console.error('Failed to parse progress data', e)
       }
     }
+  }, [])
+
+  useEffect(() => {
+    setUserSettings(readUserSettings())
   }, [])
 
   // Save progress to localStorage and sync to Supabase when authenticated
@@ -200,14 +207,16 @@ export default function LearnPage() {
     courseLessonsMapForRewards[courseId] = lessons.map(l => l.id)
   })
   const rewardStats = getRewardStats(progress, courseLessonsMapForRewards)
+  const nextLesson = lessons.find((lesson) => !isLessonCompleted(lesson.id)) ?? lessons[0] ?? null
+  const recommendedSessionMinutes = lessons
+    .filter((lesson) => !isLessonCompleted(lesson.id))
+    .slice(0, 3)
+    .reduce((total, lesson) => total + estimateLessonTime(lesson.content), 0)
 
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <div className="h-8 w-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-muted-foreground">Loading courses...</p>
-        </div>
+        <LoadingSprite variant="rabbit" title="Loading courses" subtitle="Rabbit is hopping ahead to gather your next lessons." />
       </div>
     )
   }
@@ -302,6 +311,40 @@ export default function LearnPage() {
                   <Progress value={selectedCourseProgress} className="w-40 transition-all duration-500" />
                   <span className="text-sm font-medium">{Math.round(selectedCourseProgress)}%</span>
                 </div>
+              </div>
+
+              <div className="grid gap-3 pt-2 md:grid-cols-3">
+                <Card className="border-border/60 bg-card/70 shadow-none">
+                  <CardContent className="p-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Next up</p>
+                    <p className="mt-2 text-base font-semibold text-foreground">{nextLesson?.title || "Course complete"}</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      {nextLesson
+                        ? `${formatEstimatedTime(estimateLessonTime(nextLesson.content))} to keep momentum in ${currentCourse?.title}.`
+                        : "You’ve completed every lesson in this path."}
+                    </p>
+                  </CardContent>
+                </Card>
+
+                <Card className="border-border/60 bg-card/70 shadow-none">
+                  <CardContent className="p-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Daily goal</p>
+                    <p className="mt-2 text-base font-semibold text-foreground">{userSettings.learningGoalMinutes} minutes</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      Current path can fill about {recommendedSessionMinutes || 0} minutes from your next unfinished lessons.
+                    </p>
+                  </CardContent>
+                </Card>
+
+                <Card className="border-border/60 bg-card/70 shadow-none">
+                  <CardContent className="p-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Focus mode</p>
+                    <p className="mt-2 text-base font-semibold capitalize text-foreground">{userSettings.learningIntensity}</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      {userSettings.showHints ? "Hints stay visible while you work." : "Hints stay tucked away until you need them."}
+                    </p>
+                  </CardContent>
+                </Card>
               </div>
             </div>
 

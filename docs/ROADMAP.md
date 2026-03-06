@@ -1,5 +1,8 @@
 # Production Readiness Roadmap
 
+> Status: Historical roadmap retained for reference.
+> Canonical plan for upcoming iterations: `docs/IMPLEMENTATION_PLAN_V2.md` and `docs/agents/WORK_QUEUE.md`.
+
 A pragmatic, step-by-step plan to evolve this prototype into a robust, production-ready learning platform.
 
 ## Phase 1 — Content & Routing (week 1)

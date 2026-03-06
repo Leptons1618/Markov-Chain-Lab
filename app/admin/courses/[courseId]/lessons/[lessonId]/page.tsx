@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -13,6 +13,10 @@ import { Save, Eye, Copy, Loader2, Upload } from "lucide-react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { fetchLesson, type Lesson } from "@/lib/lms"
+import { MarkdownEditor } from "@/components/admin/markdown-editor"
+import { LoadingSprite } from "@/components/ui/loading-sprite"
+
+const AUTOSAVE_DELAY_MS = 1200
 
 export default function LessonEditorPage() {
   const params = useParams()
@@ -27,6 +31,92 @@ export default function LessonEditorPage() {
   const [error, setError] = useState("")
   const [importingMarkdown, setImportingMarkdown] = useState(false)
   const markdownFileInputRef = useRef<HTMLInputElement>(null)
+  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const lastSavedSnapshot = useRef<string | null>(null)
+
+  const buildSnapshot = (data: Lesson) =>
+    JSON.stringify({
+      title: data.title,
+      description: data.description,
+      content: data.content,
+    })
+
+  const persistLesson = async (dataToSave: Lesson, { isAuto }: { isAuto: boolean }) => {
+    const snapshot = buildSnapshot(dataToSave)
+
+    if (snapshot === lastSavedSnapshot.current) {
+      setSaveStatus("idle")
+      return
+    }
+
+    if (isAuto) {
+      setSaveStatus("saving")
+    } else {
+      setIsSaving(true)
+      setSaveStatus("saving")
+    }
+
+    try {
+      const response = await fetch(`/api/admin/lessons/${lessonId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          title: dataToSave.title,
+          description: dataToSave.description,
+          content: dataToSave.content,
+          status: dataToSave.status,
+        }),
+      })
+
+      const result = await response.json()
+
+      if (response.ok && result.success) {
+        const updatedLesson: Lesson = result.data ?? dataToSave
+        setLessonData(updatedLesson)
+        lastSavedSnapshot.current = buildSnapshot(updatedLesson)
+        setSaveStatus("saved")
+        setTimeout(() => setSaveStatus("idle"), 2000)
+      } else {
+        setError(result?.error || "Failed to save lesson")
+        setSaveStatus("idle")
+      }
+    } catch (error) {
+      console.error("Failed to save lesson:", error)
+      setError("Failed to save lesson. Please try again.")
+      setSaveStatus("idle")
+    } finally {
+      if (isAuto) {
+        autoSaveTimer.current = null
+      } else {
+        setIsSaving(false)
+      }
+    }
+  }
+
+  const scheduleAutoSave = (updatedLesson: Lesson) => {
+    if (!autoSaveEnabled) return
+
+    const snapshot = buildSnapshot(updatedLesson)
+    if (snapshot === lastSavedSnapshot.current) {
+      setSaveStatus("idle")
+      return
+    }
+
+    if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current)
+    autoSaveTimer.current = setTimeout(() => {
+      void persistLesson(updatedLesson, { isAuto: true })
+    }, AUTOSAVE_DELAY_MS)
+  }
+
+  const contentText = lessonData?.content || ""
+  const wordCount = useMemo(() => {
+    if (!contentText.trim()) return 0
+    return contentText.trim().split(/\s+/).length
+  }, [contentText])
+  const characterCount = useMemo(() => contentText.length, [contentText])
+  const readingMinutes = Math.max(1, Math.round(wordCount / 200))
 
   // Fetch lesson data
   useEffect(() => {
@@ -36,6 +126,7 @@ export default function LessonEditorPage() {
         const lesson = await fetchLesson(lessonId)
         if (lesson) {
           setLessonData(lesson)
+          lastSavedSnapshot.current = buildSnapshot(lesson)
         } else {
           setError("Lesson not found")
         }
@@ -52,25 +143,48 @@ export default function LessonEditorPage() {
     }
   }, [lessonId])
 
-  // Auto-save functionality
   useEffect(() => {
-    if (!autoSaveEnabled || !lessonData) return
+    if (!autoSaveEnabled && autoSaveTimer.current) {
+      clearTimeout(autoSaveTimer.current)
+      autoSaveTimer.current = null
+    }
+  }, [autoSaveEnabled])
 
-    const timer = setTimeout(() => {
-      handleAutoSave()
-    }, 2000)
-
-    return () => clearTimeout(timer)
-  }, [lessonData, autoSaveEnabled])
+  useEffect(() => {
+    return () => {
+      if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current)
+    }
+  }, [])
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (!lessonData) return
     
     const { name, value } = e.target
-    setLessonData((prev) => ({
-      ...prev!,
-      [name]: value,
-    }))
+    setError("")
+    setLessonData((prev) => {
+      if (!prev) return prev
+      const updated = {
+        ...prev,
+        [name]: value,
+      }
+      scheduleAutoSave(updated)
+      return updated
+    })
+  }
+
+  const handleContentChange = (value: string) => {
+    if (!lessonData) return
+
+    setError("")
+    setLessonData((prev) => {
+      if (!prev) return prev
+      const updated = {
+        ...prev,
+        content: value,
+      }
+      scheduleAutoSave(updated)
+      return updated
+    })
   }
 
   const handleImportMarkdown = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -80,10 +194,12 @@ export default function LessonEditorPage() {
     setImportingMarkdown(true)
     try {
       const fileContent = await file.text()
-      setLessonData((prev) => ({
-        ...prev!,
+      const updatedLesson = {
+        ...lessonData,
         content: fileContent,
-      }))
+      }
+      setLessonData(updatedLesson)
+      scheduleAutoSave(updatedLesson)
       alert("Markdown content imported successfully!")
     } catch (error) {
       console.error("Import error:", error)
@@ -96,66 +212,14 @@ export default function LessonEditorPage() {
     }
   }
 
-  const handleAutoSave = async () => {
-    if (!lessonData) return
-    
-    setSaveStatus("saving")
-    try {
-      const response = await fetch(`/api/admin/lessons/${lessonId}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          title: lessonData.title,
-          description: lessonData.description,
-          content: lessonData.content,
-        }),
-      })
-
-      if (response.ok) {
-        setSaveStatus("saved")
-        setTimeout(() => setSaveStatus("idle"), 2000)
-      }
-    } catch (error) {
-      console.error("Auto-save failed:", error)
-      setSaveStatus("idle")
-    }
-  }
-
   const handleSave = async () => {
     if (!lessonData) return
-    
-    setIsSaving(true)
-    setSaveStatus("saving")
-    try {
-      const response = await fetch(`/api/admin/lessons/${lessonId}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          title: lessonData.title,
-          description: lessonData.description,
-          content: lessonData.content,
-        }),
-      })
-
-      const result = await response.json()
-
-      if (response.ok && result.success) {
-        setLessonData(result.data)
-        setSaveStatus("saved")
-        setTimeout(() => setSaveStatus("idle"), 2000)
-      } else {
-        setError(result.error || "Failed to save lesson")
-      }
-    } catch (error) {
-      console.error("Failed to save lesson:", error)
-      setError("Failed to save lesson. Please try again.")
-    } finally {
-      setIsSaving(false)
+    if (autoSaveTimer.current) {
+      clearTimeout(autoSaveTimer.current)
+      autoSaveTimer.current = null
     }
+
+    await persistLesson(lessonData, { isAuto: false })
   }
 
   const handleStatusToggle = async () => {
@@ -178,6 +242,7 @@ export default function LessonEditorPage() {
 
       if (response.ok && result.success) {
         setLessonData(result.data)
+        lastSavedSnapshot.current = buildSnapshot(result.data)
       } else {
         setError(result.error || "Failed to update lesson status")
       }
@@ -189,24 +254,13 @@ export default function LessonEditorPage() {
 
   return (
     <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-3xl font-bold break-words">Edit Lesson</h1>
-            <p className="text-muted-foreground mt-1 break-words">{lessonData?.title || 'Loading...'}</p>
-          </div>
-          <div className="flex items-center gap-4 shrink-0">
-            {saveStatus === "saving" && <span className="text-sm text-muted-foreground hidden sm:inline">Saving...</span>}
-            {saveStatus === "saved" && <span className="text-sm text-green-600 hidden sm:inline">Saved</span>}
-            <Button onClick={handleSave} disabled={isSaving} className="cursor-pointer" size="sm">
-              <Save className="h-4 w-4 sm:mr-2" />
-              {isSaving ? <span className="hidden sm:inline">Saving...</span> : <span className="hidden sm:inline">Save</span>}
-            </Button>
-          </div>
-        </div>
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin mr-2" />
-            <span className="text-muted-foreground">Loading lesson...</span>
+            <LoadingSprite
+              variant="rabbit"
+              title="Loading lesson studio"
+              subtitle="Rabbit is gathering the lesson draft, notes, and preview tools."
+            />
           </div>
         ) : error ? (
           <Card className="p-8 text-center">
@@ -218,13 +272,74 @@ export default function LessonEditorPage() {
             </Link>
           </Card>
         ) : lessonData ? (
-          <div className="grid lg:grid-cols-3 gap-6">
-            {/* Editor */}
-            <div className="lg:col-span-2 space-y-6">
-              <Card>
+          <>
+            <section className="overflow-hidden rounded-[1.75rem] border border-border/70 bg-[linear-gradient(135deg,rgba(245,158,11,0.1),transparent_38%),linear-gradient(180deg,color-mix(in_oklch,var(--background)_76%,white_24%),color-mix(in_oklch,var(--background)_92%,var(--card)_8%))] p-5 shadow-[0_22px_80px_rgba(15,23,42,0.08)]">
+              <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
+                <div className="min-w-0 space-y-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">Lesson studio</Badge>
+                    <Badge variant={lessonData.status === "published" ? "default" : "secondary"}>
+                      {lessonData.status}
+                    </Badge>
+                  </div>
+                  <div>
+                    <h1 className="break-words text-3xl font-bold tracking-tight">{lessonData.title}</h1>
+                    <p className="mt-2 max-w-3xl break-words text-sm leading-6 text-muted-foreground">
+                      Shape lesson metadata, write the markdown narrative, and keep publishing controls visible without burying the editor under collapsible panels.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2 xl:justify-end">
+                  <Link href={`/admin/preview/${courseId}/${lessonId}`}>
+                    <Button variant="outline" className="cursor-pointer bg-background/80">
+                      <Eye className="mr-2 h-4 w-4" />
+                      Preview
+                    </Button>
+                  </Link>
+                  <Button
+                    variant="outline"
+                    className="cursor-pointer bg-background/80"
+                    onClick={handleStatusToggle}
+                    disabled={isSaving}
+                  >
+                    {lessonData.status === "published" ? "Unpublish" : "Publish"}
+                  </Button>
+                  <Button onClick={handleSave} disabled={isSaving} className="cursor-pointer">
+                    <Save className="mr-2 h-4 w-4" />
+                    {isSaving ? "Saving..." : "Save now"}
+                  </Button>
+                </div>
+              </div>
+              <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="rounded-2xl border border-border/60 bg-background/80 p-4">
+                  <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Words</p>
+                  <p className="mt-2 text-2xl font-semibold text-foreground">{wordCount}</p>
+                </div>
+                <div className="rounded-2xl border border-border/60 bg-background/80 p-4">
+                  <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Read time</p>
+                  <p className="mt-2 text-2xl font-semibold text-foreground">~{readingMinutes} min</p>
+                </div>
+                <div className="rounded-2xl border border-border/60 bg-background/80 p-4">
+                  <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Autosave</p>
+                  <p className="mt-2 text-lg font-semibold text-foreground">{autoSaveEnabled ? "Enabled" : "Manual only"}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {saveStatus === "saving" ? "Saving in progress" : saveStatus === "saved" ? "Latest changes saved" : "Waits until you pause typing"}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-border/60 bg-background/80 p-4">
+                  <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Created</p>
+                  <p className="mt-2 text-lg font-semibold text-foreground">{new Date(lessonData.createdAt).toLocaleDateString()}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Characters: {characterCount}</p>
+                </div>
+              </div>
+            </section>
+
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(320px,0.9fr)]">
+            <div className="space-y-6">
+              <Card className="border-border/70 shadow-sm">
                 <CardHeader>
-                  <CardTitle>Lesson Information</CardTitle>
-                  <CardDescription>Edit basic lesson details</CardDescription>
+                  <CardTitle>Lesson foundations</CardTitle>
+                  <CardDescription>Keep the title, summary, and publishing intent clear before editing the full lesson body.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {error && (
@@ -259,12 +374,12 @@ export default function LessonEditorPage() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="border-border/70 shadow-sm">
                 <CardHeader>
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                     <div>
-                      <CardTitle>Lesson Content</CardTitle>
-                      <CardDescription>Write your lesson content in Markdown format</CardDescription>
+                      <CardTitle>Lesson content</CardTitle>
+                      <CardDescription>Write in markdown with live preview, callouts, equations, and embeddable interactive demos.</CardDescription>
                     </div>
                     <div className="flex items-center gap-2">
                       <Input
@@ -282,7 +397,7 @@ export default function LessonEditorPage() {
                         size="sm"
                         onClick={() => markdownFileInputRef.current?.click()}
                         disabled={importingMarkdown || isSaving}
-                        className="cursor-pointer"
+                        className="cursor-pointer bg-transparent"
                       >
                         {importingMarkdown ? (
                           <>
@@ -300,124 +415,105 @@ export default function LessonEditorPage() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <Textarea
-                    name="content"
+                  <MarkdownEditor
                     value={lessonData.content}
-                    onChange={handleChange}
-                    rows={20}
-                    placeholder="Write your lesson content here..."
+                    onChange={handleContentChange}
                     disabled={isSaving}
-                    className="font-mono text-sm cursor-text"
+                    placeholder="Write your lesson content in Markdown..."
+                    className="bg-muted/20"
+                    height={560}
                   />
                 </CardContent>
               </Card>
             </div>
 
-            {/* Sidebar */}
-            <div className="space-y-6">
-              <Card>
+            <div className="space-y-4 xl:sticky xl:top-24 xl:self-start">
+              <Card className="border-border/70 shadow-sm">
                 <CardHeader>
-                  <CardTitle className="text-base">Status</CardTitle>
+                  <CardTitle className="text-base">Publishing controls</CardTitle>
+                  <CardDescription>Keep the lesson state, autosave behavior, and share actions in one place.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div>
-                    <p className="text-sm text-muted-foreground mb-2">Current Status</p>
-                    <Badge variant={lessonData.status === "published" ? "default" : "secondary"}>
-                      {lessonData.status}
-                    </Badge>
-                  </div>
-                  <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <div className="space-y-1">
+                      <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Status</p>
+                      <Badge variant={lessonData.status === "published" ? "default" : "secondary"}>
+                        {lessonData.status}
+                      </Badge>
+                    </div>
                     <Button
                       variant="outline"
-                      className="w-full cursor-pointer bg-transparent justify-start"
+                      size="sm"
+                      className="cursor-pointer bg-transparent"
                       onClick={handleStatusToggle}
                       disabled={isSaving}
                     >
                       {lessonData.status === "published" ? "Unpublish" : "Publish"}
                     </Button>
                   </div>
-                </CardContent>
-              </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">Auto-save</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      id="autosave"
-                      checked={autoSaveEnabled}
-                      onChange={(e) => setAutoSaveEnabled(e.target.checked)}
-                      disabled={isSaving}
-                      className="cursor-pointer"
-                    />
-                    <Label htmlFor="autosave" className="cursor-pointer">
-                      Enable auto-save
-                    </Label>
+                  <div className="rounded-2xl border border-border/60 bg-muted/30 p-4">
+                    <label className="flex items-center justify-between gap-3 text-sm font-medium">
+                      <span>Autosave</span>
+                      <input
+                        type="checkbox"
+                        id="autosave"
+                        checked={autoSaveEnabled}
+                        onChange={(e) => setAutoSaveEnabled(e.target.checked)}
+                        disabled={isSaving}
+                        className="cursor-pointer"
+                      />
+                    </label>
+                    <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+                      {saveStatus === "saving" && <Loader2 className="h-3 w-3 animate-spin" />}
+                      <span>
+                        {saveStatus === "saving"
+                          ? "Saving…"
+                          : saveStatus === "saved"
+                            ? "Saved"
+                            : autoSaveEnabled
+                              ? "Saves after you pause typing"
+                              : "Manual save only"}
+                      </span>
+                    </div>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    {autoSaveEnabled ? "Changes are automatically saved every 2 seconds" : "Auto-save is disabled"}
-                  </p>
-                  {saveStatus === "saving" && (
-                    <p className="text-xs text-muted-foreground flex items-center gap-1">
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                      Saving...
-                    </p>
-                  )}
-                  {saveStatus === "saved" && (
-                    <p className="text-xs text-green-600">Saved</p>
-                  )}
-                </CardContent>
-              </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">Preview</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <Link href={`/learn/${lessonId}`}>
-                    <Button variant="outline" className="w-full cursor-pointer bg-transparent justify-start">
-                      <Eye className="h-4 w-4 mr-2" />
-                      Preview Lesson
+                  <div className="grid gap-2 text-sm">
+                    <Link href={`/learn/${lessonId}`}>
+                      <Button variant="outline" className="w-full justify-start cursor-pointer bg-transparent">
+                        <Eye className="mr-2 h-4 w-4" />
+                        Open learner view
+                      </Button>
+                    </Link>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start cursor-pointer bg-transparent"
+                      onClick={() => {
+                        navigator.clipboard.writeText(`${window.location.origin}/learn/${lessonId}`)
+                        alert("Link copied to clipboard!")
+                      }}
+                    >
+                      <Copy className="mr-2 h-4 w-4" />
+                      Copy lesson link
                     </Button>
-                  </Link>
-                  <Button 
-                    variant="outline" 
-                    className="w-full cursor-pointer bg-transparent justify-start"
-                    onClick={() => {
-                      navigator.clipboard.writeText(`${window.location.origin}/learn/${lessonId}`)
-                      alert("Link copied to clipboard!")
-                    }}
-                  >
-                    <Copy className="h-4 w-4 mr-2" />
-                    Copy Link
-                  </Button>
+                  </div>
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="border-border/70 shadow-sm">
                 <CardHeader>
-                  <CardTitle className="text-base">Content Stats</CardTitle>
+                  <CardTitle className="text-base">Editing guidance</CardTitle>
+                  <CardDescription>Keep the lesson concise, previewable, and easy to scan.</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-3">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Words</p>
-                    <p className="text-2xl font-bold">{lessonData.content.split(/\s+/).length}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Characters</p>
-                    <p className="text-2xl font-bold">{lessonData.content.length}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Created</p>
-                    <p className="text-sm font-medium">{new Date(lessonData.createdAt).toLocaleDateString()}</p>
-                  </div>
+                <CardContent className="space-y-3 text-sm text-muted-foreground">
+                  <p>Lead with one clear concept, then use short sections, callouts, and one worked example per idea.</p>
+                  <p>Math blocks, solution sections, and interactive embeds are supported directly from the toolbar.</p>
+                  <p>Use preview before publishing to catch heading order, overflow, and code formatting issues.</p>
                 </CardContent>
               </Card>
             </div>
           </div>
+          </>
         ) : null}
     </div>
   )

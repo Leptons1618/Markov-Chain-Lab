@@ -8,9 +8,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Save, Loader2, Upload, FileText } from "lucide-react"
+import { Save, Loader2, Upload } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useParams } from "next/navigation"
+import { MarkdownEditor } from "@/components/admin/markdown-editor"
 
 export default function NewLessonPage() {
   const router = useRouter()
@@ -34,6 +35,14 @@ export default function NewLessonPage() {
       [name]: value,
     }))
     setError("") // Clear error when user starts typing
+  }
+
+  const handleContentChange = (value: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      content: value,
+    }))
+    setError("")
   }
 
   const handleImportMarkdown = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -175,16 +184,13 @@ export default function NewLessonPage() {
                     </Button>
                   </div>
                 </div>
-                <Textarea
-                  id="content"
-                  name="content"
-                  placeholder="Write your lesson content in Markdown format..."
+                <MarkdownEditor
                   value={formData.content}
-                  onChange={handleChange}
-                  rows={24}
-                  required
+                  onChange={handleContentChange}
                   disabled={isSubmitting}
-                  className="font-mono text-sm cursor-text min-h-[600px]"
+                  placeholder="Write your lesson content in Markdown format..."
+                  height={520}
+                  className="bg-muted/20"
                 />
               </div>
 

@@ -23,9 +23,10 @@ async function checkAdminAccess() {
 // GET single practice question
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const authCheck = await checkAdminAccess()
     if (!authCheck.authorized) {
       return NextResponse.json(
@@ -38,7 +39,7 @@ export async function GET(
     const { data, error } = await supabase
       .from("practice_questions")
       .select("*")
-      .eq("id", params.id)
+      .eq("id", id)
       .single()
 
     if (error) {
@@ -67,9 +68,10 @@ export async function GET(
 // PUT update practice question
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const authCheck = await checkAdminAccess()
     if (!authCheck.authorized) {
       return NextResponse.json(
@@ -154,7 +156,7 @@ export async function PUT(
     const { data, error } = await supabase
       .from("practice_questions")
       .update(updateData)
-      .eq("id", params.id)
+      .eq("id", id)
       .select()
       .single()
 
@@ -191,9 +193,10 @@ export async function PUT(
 // DELETE practice question
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const authCheck = await checkAdminAccess()
     if (!authCheck.authorized) {
       return NextResponse.json(
@@ -207,7 +210,7 @@ export async function DELETE(
     const { error } = await supabase
       .from("practice_questions")
       .delete()
-      .eq("id", params.id)
+      .eq("id", id)
 
     if (error) {
       throw new Error(`Failed to delete practice question: ${error.message}`)

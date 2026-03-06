@@ -25,9 +25,8 @@ export function GrammarDisplay({ grammar, automatonType }: GrammarDisplayProps) 
     try {
       await navigator.clipboard.writeText(grammarNotation)
       setCopied(true)
-      toast({
+      toast("success", "Grammar notation copied to clipboard", {
         title: "Copied!",
-        description: "Grammar notation copied to clipboard",
       })
       setTimeout(() => setCopied(false), 2000)
     } catch (error) {

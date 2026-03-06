@@ -10,7 +10,7 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
   return (
     <NextThemesProvider
       {...props}
-      themes={['light', 'dark', 'dracula', 'system']}
+      themes={['light', 'dark', 'dracula', 'dawn', 'ocean', 'system']}
       attribute="class"
       enableSystem
       disableTransitionOnChange

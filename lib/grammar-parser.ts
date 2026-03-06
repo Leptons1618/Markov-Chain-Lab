@@ -294,6 +294,31 @@ export function grammarToChain(
   // Start from center
   const centerX = CANVAS_WIDTH / 2
   const centerY = CANVAS_HEIGHT / 2
+
+  let syntheticFinalStateId: string | null = null
+
+  const getOrCreateSyntheticFinalState = () => {
+    if (syntheticFinalStateId) return syntheticFinalStateId
+
+    const existingNames = new Set(states.map((s) => s.name))
+    let finalName = "FINAL"
+    let suffix = 1
+    while (existingNames.has(finalName)) {
+      finalName = `FINAL_${suffix++}`
+    }
+
+    const stateId = `state-${stateCounter++}`
+    states.push({
+      id: stateId,
+      name: finalName,
+      x: Math.max(NODE_RADIUS + 50, Math.min(CANVAS_WIDTH - NODE_RADIUS - 50, centerX + 220)),
+      y: Math.max(NODE_RADIUS + 50, Math.min(CANVAS_HEIGHT - NODE_RADIUS - 50, centerY)),
+      color: colors[(stateCounter - 1) % colors.length],
+      isFinal: true,
+    })
+    syntheticFinalStateId = stateId
+    return stateId
+  }
   
   // Layout nodes in a circle or grid pattern to avoid overlap
   const nodeCount = grammar.variables.length
@@ -424,11 +449,16 @@ export function grammarToChain(
           label,
         })
       } else {
-        // Terminal only - create transition to final state or mark current as final
-        const state = states.find(s => s.id === fromStateId)
-        if (state) {
-          state.isFinal = true
-        }
+        // Terminal-only production must consume input, so it transitions to a final sink state.
+        const finalSinkId = getOrCreateSyntheticFinalState()
+        const label = terminal.length > 0 ? terminal[0] : undefined
+        transitions.push({
+          id: `trans-${transitionCounter++}`,
+          from: fromStateId,
+          to: finalSinkId,
+          probability: 1.0,
+          label,
+        })
       }
     }
   }

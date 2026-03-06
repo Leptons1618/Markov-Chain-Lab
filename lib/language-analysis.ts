@@ -2,26 +2,9 @@
  * Language Analysis Utilities
  * Analyze automata to determine recognized languages
  */
+import type { AnalysisChain as MarkovChain, AnalysisState as State, Transition } from "@/core/domain/types"
 
-export interface State {
-  id: string
-  name: string
-  isInitial?: boolean
-  isFinal?: boolean
-}
-
-export interface Transition {
-  id: string
-  from: string
-  to: string
-  probability: number
-  label?: string
-}
-
-export interface MarkovChain {
-  states: State[]
-  transitions: Transition[]
-}
+export type { MarkovChain, State, Transition }
 
 export interface LanguageProperties {
   isFinite: boolean

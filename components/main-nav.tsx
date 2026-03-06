@@ -85,12 +85,13 @@ export function MainNav({ currentPath = "/", showOverallProgress = false, overal
     checkAdminStatus()
   }, [user, isOnAdminPage])
 
-  const publicNavItems = [
+  const publicNavItems: NavItem[] = [
     { href: "/learn", label: "Learn" },
     { href: "/tools", label: "Tools" },
     { href: "/examples", label: "Examples" },
     { href: "/practice", label: "Practice" },
     { href: "/about", label: "About" },
+    { href: "/settings", label: "Settings" },
   ]
 
   const navItems = isAdmin && adminNavItems.length > 0 ? adminNavItems : publicNavItems

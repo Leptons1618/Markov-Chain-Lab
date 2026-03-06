@@ -114,14 +114,52 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 The Tools page is the heart of Markov Learning Lab. Here's what you can do:
 
+> **📸 Automated Screenshots**: All screenshots below are automatically generated using Playwright. Run `npm run screenshots` to regenerate them after UI changes. See [Screenshot Generation Guide](public/screenshots/README.md) for details.
+
 ### Screenshots Gallery
 
 <div align="center">
+
+#### **Tools Overview**
+
+![Tools Page](public/screenshots/tools.jpeg)
+*Main tools page with tabbed interface for building, simulating, and analyzing chains*
+
+#### **Core Features**
 
 | Chain Builder | Simulation | Grammar Editor | Analysis |
 |:---:|:---:|:---:|:---:|
 | ![Chain Builder](public/screenshots/chain-builder.jpeg) | ![Simulation](public/screenshots/simulation.jpeg) | ![Grammar Editor](public/screenshots/grammar-editor.jpeg) | ![Analysis](public/screenshots/analysis.jpeg) |
 | *Visual chain builder with drag-and-drop states* | *Real-time simulation with path highlighting* | *Grammar editor with two-way conversion* | *Advanced analysis and transition matrices* |
+
+#### **Admin Dashboard**
+
+| Dashboard Overview | Course Management | Course Details |
+|:---:|:---:|:---:|
+| ![Admin Dashboard](public/screenshots/admin_dashboard.png) | ![Courses](public/screenshots/admin_courses.png) | ![Course Details](public/screenshots/admin_courseDetails.png) |
+| *Admin dashboard with analytics and management* | *Course catalog management interface* | *Detailed course editing and configuration* |
+
+| Lesson Editor | Practice Questions | Examples Management |
+|:---:|:---:|:---:|
+| ![Edit Lesson](public/screenshots/admin_edit_lession.png) | ![Edit Questions](public/screenshots/admin_edit_practice_questions.png) | ![Examples](public/screenshots/admin_examples.png) |
+| *Rich lesson content editor with markdown support* | *Practice question creation and management* | *Example chain library management* |
+
+| Practice Questions List | Examples Preview | Identity Management |
+|:---:|:---:|:---:|
+| ![Questions List](public/screenshots/admin_practiceQuestions.png) | ![Examples Preview](public/screenshots/admin_examples_preview.png) | ![Identity](public/screenshots/admin_identity.png) |
+| *Browse and manage all practice questions* | *Preview examples before publishing* | *User and admin identity management* |
+
+#### **Platform Pages**
+
+| Home | Learn | Examples | Practice |
+|:---:|:---:|:---:|:---:|
+| ![Home](public/screenshots/home.jpeg) | ![Learn](public/screenshots/learn.jpeg) | ![Examples](public/screenshots/examples.jpeg) | ![Practice](public/screenshots/practice.jpeg) |
+| *Interactive landing page* | *Guided learning modules* | *Example catalog* | *Practice quizzes* |
+
+| Resources | About |
+|:---:|:---:|
+| ![Resources](public/screenshots/resources.jpeg) | ![About](public/screenshots/about.jpeg) |
+| *Curated learning materials* | *Project information and credits* |
 
 </div>
 
@@ -175,10 +213,16 @@ Comprehensive guides for development, setup, and usage:
 
 | Document | Description |
 |----------|-------------|
-| **[Architecture](docs/ARCHITECTURE.md)** | System design and technical decisions |
+| **[Documentation Hub](docs/README.md)** | Canonical docs index and legacy mapping |
+| **[Architecture V2](docs/ARCHITECTURE_V2.md)** | Target modular architecture (vertical slices + ports/adapters) |
+| **[System Design V2](docs/SYSTEM_DESIGN_V2.md)** | Runtime design, boundaries, contracts, and reliability |
+| **[Implementation Plan V2](docs/IMPLEMENTATION_PLAN_V2.md)** | Sequenced rollout plan for next iterations |
+| **[AI Agent Context](docs/AI_AGENT_CONTEXT.md)** | Current execution context and delivery guardrails |
+| **[Agent Work Queue](docs/agents/WORK_QUEUE.md)** | Active prioritized backlog with acceptance criteria |
 | **[Features](docs/FEATURES.md)** | Complete feature list and capabilities |
 | **[Interactive Tools](docs/INTERACTIVE_TOOLS_INVENTORY.md)** | All interactive components and demos |
 | **[Testing Guide](docs/TESTING_GUIDE.md)** | Playwright test suite and visual regression |
+| **[Screenshot Generation](docs/SCREENSHOT_GENERATION.md)** | Automated README screenshot generation |
 | **[Roadmap](docs/ROADMAP.md)** | Future plans and enhancements |
 | **[Lesson Outlines](docs/LESSON_OUTLINES.md)** | Detailed lesson structures |
 | **[Research Sources](docs/SOURCES.md)** | Curated academic and educational resources |
@@ -241,28 +285,12 @@ Vercel automatically detects Next.js and configures the build. Add custom domain
 
 ## Roadmap
 
-### Completed
-- Visual Chain Builder with drag-and-drop
-- Multiple automaton types (Markov, DFA, NFA)
-- Grammar Editor with two-way conversion
-- String acceptance testing
-- Convergence analysis
-- Mobile-responsive design
-- Save/Load designs (Supabase)
+Current planning lives in:
+- [Implementation Plan V2](docs/IMPLEMENTATION_PLAN_V2.md)
+- [Agent Work Queue](docs/agents/WORK_QUEUE.md)
+- [ROADMAP.md](docs/ROADMAP.md)
 
-### In Progress
-- Enhanced validation and error handling
-- More example grammars and chains
-- Advanced analysis tools
-
-### Planned
-- MDX-based lesson content
-- More interactive demos
-- Collaborative features
-- Export to various formats
-- Performance optimizations
-
-See [ROADMAP.md](docs/ROADMAP.md) for detailed plans.
+These documents are the maintained planning sources. Historical milestone notes have been trimmed from this README to keep it focused on setup and product usage.
 
 ---
 

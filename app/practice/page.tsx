@@ -15,7 +15,6 @@ import {
   CheckCircle, 
   Clock, 
   Lightbulb, 
-  Loader2, 
   HelpCircle, 
   CheckCircle2, 
   AlertCircle,
@@ -30,6 +29,7 @@ import {
 } from "lucide-react"
 import MarkdownRenderer from "@/components/markdown-renderer"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { LoadingSprite } from "@/components/ui/loading-sprite"
 
 interface PracticeQuestion {
   id: string
@@ -133,7 +133,7 @@ export default function PracticePage() {
         const lessonIdsWithQuestions = new Set(
           allQuestionsData
             .map((q: PracticeQuestion) => q.lesson_id)
-            .filter((id): id is string => Boolean(id))
+            .filter((id: string | null | undefined): id is string => Boolean(id))
         )
 
         if (lessonIdsWithQuestions.size === 0 && allQuestionsData.length > 0) {
@@ -345,10 +345,11 @@ export default function PracticePage() {
   if (loadingCourses || loadingQuestions) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3 text-muted-foreground">
-          <Loader2 className="h-6 w-6 animate-spin" />
-          <span>Loading practice catalog…</span>
-        </div>
+        <LoadingSprite
+          variant="badger"
+          title="Loading practice lab"
+          subtitle="Badger is checking prompts, hints, and answer keys."
+        />
       </div>
     )
   }
@@ -552,10 +553,12 @@ export default function PracticePage() {
                     <div className="pt-4 border-t">
                       {loadingQuestions ? (
                         <div className="flex justify-center py-16">
-                          <div className="flex flex-col items-center gap-3">
-                            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                            <span className="text-muted-foreground">Loading questions…</span>
-                          </div>
+                          <LoadingSprite
+                            compact
+                            variant="rabbit"
+                            title="Loading questions"
+                            subtitle="Rabbit is pulling the next practice set into place."
+                          />
                         </div>
                       ) : (
                         <LessonQuestions

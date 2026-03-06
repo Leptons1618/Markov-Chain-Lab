@@ -35,6 +35,7 @@ import { Edit, Trash2, Plus, Loader2, Download, RefreshCw, Upload, FileText, X, 
 import Link from "next/link"
 import { fetchCourses, type Course } from "@/lib/lms"
 import { useToast } from "@/lib/hooks/use-toast"
+import { LoadingSprite } from "@/components/ui/loading-sprite"
 
 export default function CoursesPage() {
   const [courses, setCourses] = useState<Course[]>([])
@@ -73,6 +74,8 @@ export default function CoursesPage() {
       course.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       course.description.toLowerCase().includes(searchTerm.toLowerCase()),
   )
+  const publishedCourses = courses.filter((course) => course.status === "published").length
+  const totalLessons = courses.reduce((sum, course) => sum + course.lessons, 0)
 
   const handleDelete = async (id: string) => {
     setDeleteDialogOpen(id)
@@ -277,17 +280,22 @@ export default function CoursesPage() {
 
   return (
     <div className="space-y-8">
-          {/* Title and Actions */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div className="space-y-2">
-              <h1 className="text-3xl font-bold">Manage Courses</h1>
-              <p className="text-muted-foreground">Create, edit, and organize your course content</p>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          <section className="overflow-hidden rounded-[1.75rem] border border-border/70 bg-[linear-gradient(135deg,rgba(245,158,11,0.12),transparent_34%),linear-gradient(180deg,color-mix(in_oklch,var(--background)_75%,white_25%),color-mix(in_oklch,var(--background)_94%,var(--card)_6%))] p-5 shadow-[0_20px_80px_rgba(15,23,42,0.08)]">
+            <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
+              <div className="space-y-3">
+                <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">Content admin</Badge>
+                <div>
+                  <h1 className="text-3xl font-bold tracking-tight">Course control room</h1>
+                  <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+                    Keep course metadata, imports, exports, and lesson counts visible at a glance instead of burying the catalog under utility buttons.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-2 w-full xl:w-auto">
               <Button
                 onClick={() => setImportDialogOpen(true)}
                 variant="outline"
-                className="cursor-pointer w-full sm:w-auto"
+                className="cursor-pointer w-full sm:w-auto bg-background/80"
                 size="sm"
               >
                 <Upload className="h-4 w-4 sm:mr-2" />
@@ -298,7 +306,7 @@ export default function CoursesPage() {
                 onClick={handleExport}
                 disabled={exporting}
                 variant="outline"
-                className="cursor-pointer w-full sm:w-auto"
+                className="cursor-pointer w-full sm:w-auto bg-background/80"
                 size="sm"
               >
                 {exporting ? (
@@ -319,7 +327,7 @@ export default function CoursesPage() {
                 onClick={handleSync}
                 disabled={syncing}
                 variant="outline"
-                className="cursor-pointer w-full sm:w-auto"
+                className="cursor-pointer w-full sm:w-auto bg-background/80"
                 size="sm"
               >
                 {syncing ? (
@@ -344,24 +352,45 @@ export default function CoursesPage() {
                 </Button>
               </Link>
             </div>
-          </div>
+            </div>
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl border border-border/60 bg-background/80 p-4">
+                <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Courses</p>
+                <p className="mt-2 text-2xl font-semibold text-foreground">{courses.length}</p>
+              </div>
+              <div className="rounded-2xl border border-border/60 bg-background/80 p-4">
+                <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Published</p>
+                <p className="mt-2 text-2xl font-semibold text-foreground">{publishedCourses}</p>
+              </div>
+              <div className="rounded-2xl border border-border/60 bg-background/80 p-4">
+                <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Lessons</p>
+                <p className="mt-2 text-2xl font-semibold text-foreground">{totalLessons}</p>
+              </div>
+            </div>
+          </section>
 
-          {/* Search */}
-          <div className="flex gap-4">
+          <Card className="border-border/70 shadow-sm">
+            <CardContent className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-foreground">Search and scan</p>
+                <p className="text-xs text-muted-foreground">Filter the catalog quickly, then drill into course details or lesson collections.</p>
+              </div>
+              <div className="flex gap-4">
             <Input
               placeholder="Search courses..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="max-w-md cursor-text"
+              className="w-full max-w-md cursor-text"
             />
-          </div>
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Courses List */}
           <div className="space-y-4">
             {loading ? (
               <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-6 w-6 animate-spin mr-2" />
-                <span className="text-muted-foreground">Loading courses...</span>
+                <LoadingSprite compact variant="badger" title="Loading courses" subtitle="Badger is reviewing the course catalog." />
               </div>
             ) : filteredCourses.length === 0 ? (
               <Card className="p-8 text-center">
