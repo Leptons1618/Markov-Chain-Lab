@@ -26,6 +26,7 @@ import { Edit, Trash2, Plus, Loader2, Download, RefreshCw, Upload, FileText, X, 
 import { FileUpload } from "@/components/ui/file-upload"
 import Link from "next/link"
 import { useToast } from "@/lib/hooks/use-toast"
+import { LoadingSprite } from "@/components/ui/loading-sprite"
 
 interface PracticeQuestion {
   id: string
@@ -82,6 +83,9 @@ export default function PracticeQuestionsPage() {
       q.question.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (q.tags && q.tags.some((tag) => tag.toLowerCase().includes(searchTerm.toLowerCase())))
   )
+  const publishedQuestions = questions.filter((question) => question.status === "published").length
+  const taggedQuestions = questions.filter((question) => (question.tags?.length || 0) > 0).length
+  const hardQuestions = questions.filter((question) => question.difficulty === "hard").length
 
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this practice question? This action cannot be undone.")) {
@@ -256,17 +260,22 @@ export default function PracticeQuestionsPage() {
 
   return (
     <div className="space-y-8">
-      {/* Title and Actions */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div className="space-y-2">
-          <h1 className="text-3xl font-bold">Manage Practice Questions</h1>
-          <p className="text-muted-foreground">Create, edit, and organize practice questions</p>
-        </div>
-        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+      <section className="overflow-hidden rounded-[1.75rem] border border-border/70 bg-[linear-gradient(135deg,rgba(14,165,233,0.12),transparent_34%),linear-gradient(180deg,color-mix(in_oklch,var(--background)_75%,white_25%),color-mix(in_oklch,var(--background)_94%,var(--card)_6%))] p-5 shadow-[0_20px_80px_rgba(15,23,42,0.08)]">
+        <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
+          <div className="space-y-3">
+            <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">Assessment admin</Badge>
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight">Practice question bank</h1>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+                Review question quality, keep difficulty and tags visible, and manage imports or exports without losing sight of the live question bank.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2 w-full xl:w-auto">
           <Button
             onClick={() => setImportDialogOpen(true)}
             variant="outline"
-            className="cursor-pointer w-full sm:w-auto"
+            className="cursor-pointer w-full sm:w-auto bg-background/80"
             size="sm"
           >
             <Upload className="h-4 w-4 sm:mr-2" />
@@ -277,7 +286,7 @@ export default function PracticeQuestionsPage() {
             onClick={handleExport}
             disabled={exporting}
             variant="outline"
-            className="cursor-pointer w-full sm:w-auto"
+            className="cursor-pointer w-full sm:w-auto bg-background/80"
             size="sm"
           >
             {exporting ? (
@@ -298,7 +307,7 @@ export default function PracticeQuestionsPage() {
             onClick={handleSync}
             disabled={syncing}
             variant="outline"
-            className="cursor-pointer w-full sm:w-auto"
+            className="cursor-pointer w-full sm:w-auto bg-background/80"
             size="sm"
           >
             {syncing ? (
@@ -323,24 +332,46 @@ export default function PracticeQuestionsPage() {
             </Button>
           </Link>
         </div>
-      </div>
+        </div>
+        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-2xl border border-border/60 bg-background/80 p-4">
+            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Questions</p>
+            <p className="mt-2 text-2xl font-semibold text-foreground">{questions.length}</p>
+          </div>
+          <div className="rounded-2xl border border-border/60 bg-background/80 p-4">
+            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Published</p>
+            <p className="mt-2 text-2xl font-semibold text-foreground">{publishedQuestions}</p>
+          </div>
+          <div className="rounded-2xl border border-border/60 bg-background/80 p-4">
+            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Coverage</p>
+            <p className="mt-2 text-2xl font-semibold text-foreground">{taggedQuestions}</p>
+            <p className="mt-1 text-xs text-muted-foreground">tagged, {hardQuestions} hard</p>
+          </div>
+        </div>
+      </section>
 
-      {/* Search */}
-      <div className="flex gap-4">
+      <Card className="border-border/70 shadow-sm">
+        <CardContent className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-foreground">Search and review</p>
+            <p className="text-xs text-muted-foreground">Filter by title, prompt text, or tags before editing or removing questions.</p>
+          </div>
+          <div className="flex gap-4">
         <Input
           placeholder="Search questions..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="max-w-md cursor-text"
+          className="w-full max-w-md cursor-text"
         />
-      </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Questions List */}
       <div className="space-y-4">
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin mr-2" />
-            <span className="text-muted-foreground">Loading practice questions...</span>
+            <LoadingSprite compact variant="rabbit" title="Loading practice questions" subtitle="Rabbit is lining up prompts and solutions." />
           </div>
         ) : filteredQuestions.length === 0 ? (
           <Card className="p-8 text-center">

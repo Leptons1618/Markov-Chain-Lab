@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Moon, Sun, Monitor, Sparkles } from "lucide-react"
+import { Moon, Sun, Monitor, Sparkles, Palette } from "lucide-react"
 import { useTheme } from "next-themes"
 import { Button } from "@/components/ui/button"
 import {
@@ -12,9 +12,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { applyThemeDocumentClasses, appearanceThemes, type AppearanceTheme } from "@/lib/appearance"
 
 export function ThemeSwitcher() {
-  const { theme, setTheme } = useTheme()
+  const { theme, resolvedTheme, setTheme } = useTheme()
   const [mounted, setMounted] = React.useState(false)
 
   React.useEffect(() => {
@@ -29,7 +30,7 @@ export function ThemeSwitcher() {
     )
   }
 
-  const getThemeIcon = (themeName: string) => {
+  const getThemeIcon = (themeName: AppearanceTheme) => {
     switch (themeName) {
       case "light":
         return <Sun className="mr-2 h-4 w-4" />
@@ -37,26 +38,17 @@ export function ThemeSwitcher() {
         return <Moon className="mr-2 h-4 w-4" />
       case "dracula":
         return <Sparkles className="mr-2 h-4 w-4" />
+      case "dawn":
+      case "ocean":
+        return <Palette className="mr-2 h-4 w-4" />
       default:
         return <Monitor className="mr-2 h-4 w-4" />
     }
   }
 
-  const handleThemeChange = (newTheme: string) => {
+  const handleThemeChange = (newTheme: AppearanceTheme) => {
     setTheme(newTheme)
-    if (newTheme === "dracula") {
-      document.documentElement.classList.add("dark", "dracula-theme")
-      document.documentElement.classList.remove("light")
-    } else if (newTheme === "dark") {
-      document.documentElement.classList.add("dark")
-      document.documentElement.classList.remove("light", "dracula-theme")
-    } else if (newTheme === "light") {
-      document.documentElement.classList.add("light")
-      document.documentElement.classList.remove("dark", "dracula-theme")
-    } else {
-      // System - remove manual classes, let system decide
-      document.documentElement.classList.remove("light", "dark", "dracula-theme")
-    }
+    applyThemeDocumentClasses(newTheme, resolvedTheme === "light" ? "light" : "dark")
   }
 
   return (
@@ -72,26 +64,13 @@ export function ThemeSwitcher() {
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>Appearance</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => handleThemeChange("light")} className="cursor-pointer">
-          {getThemeIcon("light")}
-          <span>Light</span>
-          {theme === "light" && <span className="ml-auto">✓</span>}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => handleThemeChange("dark")} className="cursor-pointer">
-          {getThemeIcon("dark")}
-          <span>Dark</span>
-          {theme === "dark" && <span className="ml-auto">✓</span>}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => handleThemeChange("dracula")} className="cursor-pointer">
-          {getThemeIcon("dracula")}
-          <span>Dracula</span>
-          {theme === "dracula" && <span className="ml-auto">✓</span>}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => handleThemeChange("system")} className="cursor-pointer">
-          {getThemeIcon("system")}
-          <span>System</span>
-          {theme === "system" && <span className="ml-auto">✓</span>}
-        </DropdownMenuItem>
+        {appearanceThemes.map((themeOption) => (
+          <DropdownMenuItem key={themeOption.id} onClick={() => handleThemeChange(themeOption.id)} className="cursor-pointer">
+            {getThemeIcon(themeOption.id)}
+            <span>{themeOption.label}</span>
+            {theme === themeOption.id && <span className="ml-auto">✓</span>}
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   )

@@ -41,6 +41,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { LoadingSprite } from "@/components/ui/loading-sprite"
 
 interface UserWithProgress {
   id: string
@@ -274,9 +275,8 @@ export default function IdentityManagerPage() {
 
       {/* Users Table */}
       {loading ? (
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin mr-2" />
-          <span className="text-muted-foreground">Loading users...</span>
+        <div className="py-12">
+          <LoadingSprite compact variant="squirrel" title="Loading users" subtitle="Squirrel is checking badges and lesson trails." />
         </div>
       ) : filteredUsers.length === 0 ? (
         <Card className="p-8 text-center">

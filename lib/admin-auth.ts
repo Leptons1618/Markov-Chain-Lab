@@ -18,8 +18,6 @@ export interface AdminUser {
  */
 export async function isAdmin(userId: string): Promise<boolean> {
   try {
-    console.log('[isAdmin] Checking admin status for user:', userId)
-    
     // Use service client to bypass RLS since admin_users table blocks all access
     const supabase = createServiceClient()
     
@@ -29,16 +27,12 @@ export async function isAdmin(userId: string): Promise<boolean> {
       .eq('user_id', userId)
       .single()
 
-    console.log('[isAdmin] Query result:', { data, error: error?.message, code: error?.code })
-
     if (error && error.code !== 'PGRST116') { // PGRST116 = no rows returned
       console.error('[isAdmin] Error checking admin status:', error)
       return false
     }
 
-    const isAdminUser = !!data
-    console.log('[isAdmin] Result:', isAdminUser)
-    return isAdminUser
+    return !!data
   } catch (error) {
     console.error('[isAdmin] Failed to check admin status:', error)
     return false

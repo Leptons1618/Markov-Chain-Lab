@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { ArrowLeft, Play, RotateCcw, BarChart3, BookOpen, Calculator, Link as LinkIcon, Lightbulb, HelpCircle } from "lucide-react"
 import Link from "next/link"
+import { LoadingSprite } from "@/components/ui/loading-sprite"
 
 interface LessonConnection {
   lessonId: string
@@ -87,10 +88,11 @@ export default function CaseStudyPage({ params }: { params: Promise<{ id: string
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading example...</p>
-        </div>
+        <LoadingSprite
+          variant="rabbit"
+          title="Loading example"
+          subtitle="Rabbit is stepping through the case study path."
+        />
       </div>
     )
   }

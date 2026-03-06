@@ -7,6 +7,11 @@ export interface User {
   email?: string
   name?: string
   avatar_url?: string
+  user_metadata?: {
+    name?: string
+    full_name?: string
+    [key: string]: unknown
+  }
 }
 
 export interface AuthState {

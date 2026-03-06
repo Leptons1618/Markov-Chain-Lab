@@ -19,10 +19,10 @@ import {
   Code,
   Atom,
   Users,
-  Loader2,
 } from "lucide-react"
 import Link from "next/link"
 import { MainNav } from "@/components/main-nav"
+import { LoadingSprite } from "@/components/ui/loading-sprite"
 
 interface Example {
   id: string
@@ -132,8 +132,12 @@ export default function ExamplesPage() {
         {loading && (
           <Card className="p-12">
             <CardContent className="flex flex-col items-center justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground mb-4" />
-              <p className="text-muted-foreground">Loading examples...</p>
+              <LoadingSprite
+                compact
+                variant="squirrel"
+                title="Loading examples"
+                subtitle="Squirrel is gathering practical chains from the archive."
+              />
             </CardContent>
           </Card>
         )}

@@ -9,11 +9,12 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
-import { Save, Eye, Copy, Loader2, Upload, ChevronDown, ChevronRight } from "lucide-react"
+import { Save, Eye, Copy, Loader2, Upload } from "lucide-react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { fetchLesson, type Lesson } from "@/lib/lms"
 import { MarkdownEditor } from "@/components/admin/markdown-editor"
+import { LoadingSprite } from "@/components/ui/loading-sprite"
 
 const AUTOSAVE_DELAY_MS = 1200
 
@@ -32,12 +33,6 @@ export default function LessonEditorPage() {
   const markdownFileInputRef = useRef<HTMLInputElement>(null)
   const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const lastSavedSnapshot = useRef<string | null>(null)
-  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({
-    status: false,
-    autosave: false,
-    preview: false,
-    stats: false,
-  })
 
   const buildSnapshot = (data: Lesson) =>
     JSON.stringify({
@@ -121,12 +116,7 @@ export default function LessonEditorPage() {
     return contentText.trim().split(/\s+/).length
   }, [contentText])
   const characterCount = useMemo(() => contentText.length, [contentText])
-
-  const toggleSection = (id: string) =>
-    setCollapsedSections((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }))
+  const readingMinutes = Math.max(1, Math.round(wordCount / 200))
 
   // Fetch lesson data
   useEffect(() => {
@@ -264,24 +254,13 @@ export default function LessonEditorPage() {
 
   return (
     <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-3xl font-bold break-words">Edit Lesson</h1>
-            <p className="text-muted-foreground mt-1 break-words">{lessonData?.title || 'Loading...'}</p>
-          </div>
-          <div className="flex items-center gap-4 shrink-0">
-            {saveStatus === "saving" && <span className="text-sm text-muted-foreground hidden sm:inline">Saving...</span>}
-            {saveStatus === "saved" && <span className="text-sm text-green-600 hidden sm:inline">Saved</span>}
-            <Button onClick={handleSave} disabled={isSaving} className="cursor-pointer" size="sm">
-              <Save className="h-4 w-4 sm:mr-2" />
-              {isSaving ? <span className="hidden sm:inline">Saving...</span> : <span className="hidden sm:inline">Save</span>}
-            </Button>
-          </div>
-        </div>
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin mr-2" />
-            <span className="text-muted-foreground">Loading lesson...</span>
+            <LoadingSprite
+              variant="rabbit"
+              title="Loading lesson studio"
+              subtitle="Rabbit is gathering the lesson draft, notes, and preview tools."
+            />
           </div>
         ) : error ? (
           <Card className="p-8 text-center">
@@ -293,13 +272,74 @@ export default function LessonEditorPage() {
             </Link>
           </Card>
         ) : lessonData ? (
-            <div className="grid gap-6 md:grid-cols-[minmax(0,1.65fr)_minmax(320px,1fr)]">
-            {/* Editor */}
-            <div className="lg:col-span-2 space-y-6">
-              <Card>
+          <>
+            <section className="overflow-hidden rounded-[1.75rem] border border-border/70 bg-[linear-gradient(135deg,rgba(245,158,11,0.1),transparent_38%),linear-gradient(180deg,color-mix(in_oklch,var(--background)_76%,white_24%),color-mix(in_oklch,var(--background)_92%,var(--card)_8%))] p-5 shadow-[0_22px_80px_rgba(15,23,42,0.08)]">
+              <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
+                <div className="min-w-0 space-y-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">Lesson studio</Badge>
+                    <Badge variant={lessonData.status === "published" ? "default" : "secondary"}>
+                      {lessonData.status}
+                    </Badge>
+                  </div>
+                  <div>
+                    <h1 className="break-words text-3xl font-bold tracking-tight">{lessonData.title}</h1>
+                    <p className="mt-2 max-w-3xl break-words text-sm leading-6 text-muted-foreground">
+                      Shape lesson metadata, write the markdown narrative, and keep publishing controls visible without burying the editor under collapsible panels.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2 xl:justify-end">
+                  <Link href={`/admin/preview/${courseId}/${lessonId}`}>
+                    <Button variant="outline" className="cursor-pointer bg-background/80">
+                      <Eye className="mr-2 h-4 w-4" />
+                      Preview
+                    </Button>
+                  </Link>
+                  <Button
+                    variant="outline"
+                    className="cursor-pointer bg-background/80"
+                    onClick={handleStatusToggle}
+                    disabled={isSaving}
+                  >
+                    {lessonData.status === "published" ? "Unpublish" : "Publish"}
+                  </Button>
+                  <Button onClick={handleSave} disabled={isSaving} className="cursor-pointer">
+                    <Save className="mr-2 h-4 w-4" />
+                    {isSaving ? "Saving..." : "Save now"}
+                  </Button>
+                </div>
+              </div>
+              <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="rounded-2xl border border-border/60 bg-background/80 p-4">
+                  <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Words</p>
+                  <p className="mt-2 text-2xl font-semibold text-foreground">{wordCount}</p>
+                </div>
+                <div className="rounded-2xl border border-border/60 bg-background/80 p-4">
+                  <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Read time</p>
+                  <p className="mt-2 text-2xl font-semibold text-foreground">~{readingMinutes} min</p>
+                </div>
+                <div className="rounded-2xl border border-border/60 bg-background/80 p-4">
+                  <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Autosave</p>
+                  <p className="mt-2 text-lg font-semibold text-foreground">{autoSaveEnabled ? "Enabled" : "Manual only"}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {saveStatus === "saving" ? "Saving in progress" : saveStatus === "saved" ? "Latest changes saved" : "Waits until you pause typing"}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-border/60 bg-background/80 p-4">
+                  <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Created</p>
+                  <p className="mt-2 text-lg font-semibold text-foreground">{new Date(lessonData.createdAt).toLocaleDateString()}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Characters: {characterCount}</p>
+                </div>
+              </div>
+            </section>
+
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(320px,0.9fr)]">
+            <div className="space-y-6">
+              <Card className="border-border/70 shadow-sm">
                 <CardHeader>
-                  <CardTitle>Lesson Information</CardTitle>
-                  <CardDescription>Edit basic lesson details</CardDescription>
+                  <CardTitle>Lesson foundations</CardTitle>
+                  <CardDescription>Keep the title, summary, and publishing intent clear before editing the full lesson body.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {error && (
@@ -334,12 +374,12 @@ export default function LessonEditorPage() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="border-border/70 shadow-sm">
                 <CardHeader>
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                     <div>
-                      <CardTitle>Lesson Content</CardTitle>
-                      <CardDescription>Write your lesson content in Markdown format</CardDescription>
+                      <CardTitle>Lesson content</CardTitle>
+                      <CardDescription>Write in markdown with live preview, callouts, equations, and embeddable interactive demos.</CardDescription>
                     </div>
                     <div className="flex items-center gap-2">
                       <Input
@@ -357,7 +397,7 @@ export default function LessonEditorPage() {
                         size="sm"
                         onClick={() => markdownFileInputRef.current?.click()}
                         disabled={importingMarkdown || isSaving}
-                        className="cursor-pointer"
+                        className="cursor-pointer bg-transparent"
                       >
                         {importingMarkdown ? (
                           <>
@@ -381,132 +421,99 @@ export default function LessonEditorPage() {
                     disabled={isSaving}
                     placeholder="Write your lesson content in Markdown..."
                     className="bg-muted/20"
+                    height={560}
                   />
                 </CardContent>
               </Card>
             </div>
 
-            {/* Sidebar */}
-            <div className="space-y-4">
-              {[
-                {
-                  id: "status",
-                  title: "Status",
-                  content: (
-                    <div className="flex items-center justify-between gap-3 text-sm">
-                      <div className="flex items-center gap-2">
-                        <span className="text-muted-foreground">Current</span>
-                        <Badge variant={lessonData.status === "published" ? "default" : "secondary"}>
-                          {lessonData.status}
-                        </Badge>
-                      </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="cursor-pointer bg-transparent"
-                        onClick={handleStatusToggle}
+            <div className="space-y-4 xl:sticky xl:top-24 xl:self-start">
+              <Card className="border-border/70 shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-base">Publishing controls</CardTitle>
+                  <CardDescription>Keep the lesson state, autosave behavior, and share actions in one place.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <div className="space-y-1">
+                      <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Status</p>
+                      <Badge variant={lessonData.status === "published" ? "default" : "secondary"}>
+                        {lessonData.status}
+                      </Badge>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="cursor-pointer bg-transparent"
+                      onClick={handleStatusToggle}
+                      disabled={isSaving}
+                    >
+                      {lessonData.status === "published" ? "Unpublish" : "Publish"}
+                    </Button>
+                  </div>
+
+                  <div className="rounded-2xl border border-border/60 bg-muted/30 p-4">
+                    <label className="flex items-center justify-between gap-3 text-sm font-medium">
+                      <span>Autosave</span>
+                      <input
+                        type="checkbox"
+                        id="autosave"
+                        checked={autoSaveEnabled}
+                        onChange={(e) => setAutoSaveEnabled(e.target.checked)}
                         disabled={isSaving}
-                      >
-                        {lessonData.status === "published" ? "Unpublish" : "Publish"}
+                        className="cursor-pointer"
+                      />
+                    </label>
+                    <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+                      {saveStatus === "saving" && <Loader2 className="h-3 w-3 animate-spin" />}
+                      <span>
+                        {saveStatus === "saving"
+                          ? "Saving…"
+                          : saveStatus === "saved"
+                            ? "Saved"
+                            : autoSaveEnabled
+                              ? "Saves after you pause typing"
+                              : "Manual save only"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-2 text-sm">
+                    <Link href={`/learn/${lessonId}`}>
+                      <Button variant="outline" className="w-full justify-start cursor-pointer bg-transparent">
+                        <Eye className="mr-2 h-4 w-4" />
+                        Open learner view
                       </Button>
-                    </div>
-                  ),
-                },
-                {
-                  id: "autosave",
-                  title: "Auto-save",
-                  content: (
-                    <div className="space-y-2 text-sm">
-                      <label className="flex items-center gap-2 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          id="autosave"
-                          checked={autoSaveEnabled}
-                          onChange={(e) => setAutoSaveEnabled(e.target.checked)}
-                          disabled={isSaving}
-                          className="cursor-pointer"
-                        />
-                        <span>{autoSaveEnabled ? "Enabled" : "Disabled"}</span>
-                      </label>
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        {saveStatus === "saving" && <Loader2 className="h-3 w-3 animate-spin" />}
-                        <span>
-                          {saveStatus === "saving"
-                            ? "Saving…"
-                            : saveStatus === "saved"
-                              ? "Saved"
-                              : "Saves after you pause"}
-                        </span>
-                      </div>
-                    </div>
-                  ),
-                },
-                {
-                  id: "preview",
-                  title: "Preview",
-                  content: (
-                    <div className="grid grid-cols-1 gap-2 text-sm">
-                      <Link href={`/learn/${lessonId}`}>
-                        <Button variant="outline" className="w-full cursor-pointer bg-transparent justify-start">
-                          <Eye className="h-4 w-4 mr-2" />
-                          Preview Lesson
-                        </Button>
-                      </Link>
-                      <Button
-                        variant="outline"
-                        className="w-full cursor-pointer bg-transparent justify-start"
-                        onClick={() => {
-                          navigator.clipboard.writeText(`${window.location.origin}/learn/${lessonId}`)
-                          alert("Link copied to clipboard!")
-                        }}
-                      >
-                        <Copy className="h-4 w-4 mr-2" />
-                        Copy Link
-                      </Button>
-                    </div>
-                  ),
-                },
-                {
-                  id: "stats",
-                  title: "Content Stats",
-                  content: (
-                    <div className="grid grid-cols-2 gap-3 text-sm">
-                      <div className="space-y-1">
-                        <p className="text-xs text-muted-foreground">Words</p>
-                        <p className="text-lg font-semibold">{wordCount}</p>
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-xs text-muted-foreground">Characters</p>
-                        <p className="text-lg font-semibold">{characterCount}</p>
-                      </div>
-                      <div className="space-y-1 col-span-2">
-                        <p className="text-xs text-muted-foreground">Created</p>
-                        <p className="text-sm font-medium">{new Date(lessonData.createdAt).toLocaleDateString()}</p>
-                      </div>
-                    </div>
-                  ),
-                },
-              ].map((section) => {
-                const collapsed = collapsedSections[section.id]
-                return (
-                  <Card key={section.id} className="border-border/70">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 py-3">
-                      <CardTitle className="text-base">{section.title}</CardTitle>
-                      <button
-                        type="button"
-                        aria-label={collapsed ? "Expand section" : "Collapse section"}
-                        onClick={() => toggleSection(section.id)}
-                        className="text-muted-foreground hover:text-foreground transition"
-                      >
-                        {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                      </button>
-                    </CardHeader>
-                    {!collapsed && <CardContent className="space-y-3 pt-0 pb-4">{section.content}</CardContent>}
-                  </Card>
-                )
-              })}
+                    </Link>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start cursor-pointer bg-transparent"
+                      onClick={() => {
+                        navigator.clipboard.writeText(`${window.location.origin}/learn/${lessonId}`)
+                        alert("Link copied to clipboard!")
+                      }}
+                    >
+                      <Copy className="mr-2 h-4 w-4" />
+                      Copy lesson link
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-border/70 shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-base">Editing guidance</CardTitle>
+                  <CardDescription>Keep the lesson concise, previewable, and easy to scan.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3 text-sm text-muted-foreground">
+                  <p>Lead with one clear concept, then use short sections, callouts, and one worked example per idea.</p>
+                  <p>Math blocks, solution sections, and interactive embeds are supported directly from the toolbar.</p>
+                  <p>Use preview before publishing to catch heading order, overflow, and code formatting issues.</p>
+                </CardContent>
+              </Card>
             </div>
           </div>
+          </>
         ) : null}
     </div>
   )

@@ -14,6 +14,7 @@ import { estimateLessonTime, formatEstimatedTime } from "@/lib/utils"
 import { useAuth } from "@/components/auth/auth-provider"
 import { syncProgressToSupabase } from "@/lib/progress-sync"
 import { MainNav } from "@/components/main-nav"
+import { LoadingSprite } from "@/components/ui/loading-sprite"
 
 export default function LessonPage({ params }: { params: any }) {
   const [lesson, setLesson] = useState<Lesson | null>(null)
@@ -192,10 +193,11 @@ export default function LessonPage({ params }: { params: any }) {
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <div className="h-8 w-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-muted-foreground">Loading lesson...</p>
-        </div>
+        <LoadingSprite
+          variant="rabbit"
+          title="Loading lesson"
+          subtitle="Rabbit is arranging the next concept and examples."
+        />
       </div>
     )
   }

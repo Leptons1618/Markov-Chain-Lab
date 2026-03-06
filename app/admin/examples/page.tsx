@@ -18,6 +18,7 @@ import { FileUpload } from "@/components/ui/file-upload"
 import { DesignPreview } from "@/components/admin/design-preview"
 import Link from "next/link"
 import { useToast } from "@/lib/hooks/use-toast"
+import { LoadingSprite } from "@/components/ui/loading-sprite"
 
 interface Example {
   id: string
@@ -28,6 +29,10 @@ interface Example {
   applications: string[]
   interactive_demo: boolean
   status: "draft" | "published"
+  design?: {
+    states: Array<{ id: string; name: string; x: number; y: number; color: string; isInitial?: boolean; isFinal?: boolean }>
+    transitions: Array<{ id: string; from: string; to: string; probability: number; label?: string }>
+  } | null
   created_at: string
   updated_at: string
 }
@@ -78,6 +83,9 @@ export default function ExamplesPage() {
       ex.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
       ex.applications.some((app) => app.toLowerCase().includes(searchTerm.toLowerCase()))
   )
+  const publishedExamples = examples.filter((example) => example.status === "published").length
+  const interactiveExamples = examples.filter((example) => example.interactive_demo).length
+  const totalApplications = examples.reduce((sum, example) => sum + example.applications.length, 0)
 
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this example? This action cannot be undone.")) {
@@ -320,17 +328,22 @@ export default function ExamplesPage() {
 
   return (
     <div className="space-y-8">
-      {/* Title and Actions */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div className="space-y-2">
-          <h1 className="text-3xl font-bold">Manage Examples</h1>
-          <p className="text-muted-foreground">Create, edit, and organize example Markov chains</p>
-        </div>
-        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+      <section className="overflow-hidden rounded-[1.75rem] border border-border/70 bg-[linear-gradient(135deg,rgba(16,185,129,0.12),transparent_34%),linear-gradient(180deg,color-mix(in_oklch,var(--background)_75%,white_25%),color-mix(in_oklch,var(--background)_94%,var(--card)_6%))] p-5 shadow-[0_20px_80px_rgba(15,23,42,0.08)]">
+        <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
+          <div className="space-y-3">
+            <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">Example admin</Badge>
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight">Example library</h1>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+                Manage the practical chains learners explore in the catalog, keep interactive demos visible, and streamline preview-heavy review work.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2 w-full xl:w-auto">
           <Button
             onClick={() => setImportDialogOpen(true)}
             variant="outline"
-            className="cursor-pointer w-full sm:w-auto"
+            className="cursor-pointer w-full sm:w-auto bg-background/80"
             size="sm"
           >
             <Upload className="h-4 w-4 sm:mr-2" />
@@ -341,7 +354,7 @@ export default function ExamplesPage() {
             onClick={handleSync}
             disabled={syncing}
             variant="outline"
-            className="cursor-pointer w-full sm:w-auto"
+            className="cursor-pointer w-full sm:w-auto bg-background/80"
             size="sm"
           >
             {syncing ? (
@@ -362,7 +375,7 @@ export default function ExamplesPage() {
             onClick={handleExport}
             disabled={exporting}
             variant="outline"
-            className="cursor-pointer w-full sm:w-auto"
+            className="cursor-pointer w-full sm:w-auto bg-background/80"
             size="sm"
           >
             {exporting ? (
@@ -387,24 +400,46 @@ export default function ExamplesPage() {
             </Button>
           </Link>
         </div>
-      </div>
+        </div>
+        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-2xl border border-border/60 bg-background/80 p-4">
+            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Examples</p>
+            <p className="mt-2 text-2xl font-semibold text-foreground">{examples.length}</p>
+          </div>
+          <div className="rounded-2xl border border-border/60 bg-background/80 p-4">
+            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Interactive</p>
+            <p className="mt-2 text-2xl font-semibold text-foreground">{interactiveExamples}</p>
+          </div>
+          <div className="rounded-2xl border border-border/60 bg-background/80 p-4">
+            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Published</p>
+            <p className="mt-2 text-2xl font-semibold text-foreground">{publishedExamples}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{totalApplications} tagged applications</p>
+          </div>
+        </div>
+      </section>
 
-      {/* Search */}
-      <div className="flex gap-4">
+      <Card className="border-border/70 shadow-sm">
+        <CardContent className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-foreground">Search and preview</p>
+            <p className="text-xs text-muted-foreground">Filter examples by title, description, or application area before opening preview or edit actions.</p>
+          </div>
+          <div className="flex gap-4">
         <Input
           placeholder="Search examples..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="max-w-md cursor-text"
+          className="w-full max-w-md cursor-text"
         />
-      </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Examples List */}
       <div className="space-y-4">
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin mr-2" />
-            <span className="text-muted-foreground">Loading examples...</span>
+            <LoadingSprite compact variant="squirrel" title="Loading examples" subtitle="Squirrel is sorting interactive examples." />
           </div>
         ) : filteredExamples.length === 0 ? (
           <Card className="p-8 text-center">

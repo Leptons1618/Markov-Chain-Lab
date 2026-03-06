@@ -217,9 +217,8 @@ Comprehensive guides for development, setup, and usage:
 | **[Architecture V2](docs/ARCHITECTURE_V2.md)** | Target modular architecture (vertical slices + ports/adapters) |
 | **[System Design V2](docs/SYSTEM_DESIGN_V2.md)** | Runtime design, boundaries, contracts, and reliability |
 | **[Implementation Plan V2](docs/IMPLEMENTATION_PLAN_V2.md)** | Sequenced rollout plan for next iterations |
-| **[AI Agent Context](docs/AI_AGENT_CONTEXT.md)** | Execution context, guardrails, and done criteria for agents |
-| **[Agent Work Queue](docs/agents/WORK_QUEUE.md)** | Prioritized todo backlog with acceptance criteria |
-| **[Legacy Architecture](docs/ARCHITECTURE.md)** | Historical architecture notes (non-canonical) |
+| **[AI Agent Context](docs/AI_AGENT_CONTEXT.md)** | Current execution context and delivery guardrails |
+| **[Agent Work Queue](docs/agents/WORK_QUEUE.md)** | Active prioritized backlog with acceptance criteria |
 | **[Features](docs/FEATURES.md)** | Complete feature list and capabilities |
 | **[Interactive Tools](docs/INTERACTIVE_TOOLS_INVENTORY.md)** | All interactive components and demos |
 | **[Testing Guide](docs/TESTING_GUIDE.md)** | Playwright test suite and visual regression |
@@ -286,34 +285,12 @@ Vercel automatically detects Next.js and configures the build. Add custom domain
 
 ## Roadmap
 
-The canonical roadmap for upcoming implementation is now:
+Current planning lives in:
 - [Implementation Plan V2](docs/IMPLEMENTATION_PLAN_V2.md)
 - [Agent Work Queue](docs/agents/WORK_QUEUE.md)
+- [ROADMAP.md](docs/ROADMAP.md)
 
-The section below is retained as high-level historical context.
-
-### Completed
-- Visual Chain Builder with drag-and-drop
-- Multiple automaton types (Markov, DFA, NFA)
-- Grammar Editor with two-way conversion
-- String acceptance testing
-- Convergence analysis
-- Mobile-responsive design
-- Save/Load designs (Supabase)
-
-### In Progress
-- Enhanced validation and error handling
-- More example grammars and chains
-- Advanced analysis tools
-
-### Planned
-- MDX-based lesson content
-- More interactive demos
-- Collaborative features
-- Export to various formats
-- Performance optimizations
-
-See [ROADMAP.md](docs/ROADMAP.md) for detailed plans.
+These documents are the maintained planning sources. Historical milestone notes have been trimmed from this README to keep it focused on setup and product usage.
 
 ---
 

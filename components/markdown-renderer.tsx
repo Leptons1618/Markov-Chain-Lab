@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Eye, Code, Copy, Check, List, X, FileText } from "lucide-react"
 import { smartWrapEquation, formatWrappedEquation } from "@/lib/equation-wrapper"
+import { LoadingSprite } from "@/components/ui/loading-sprite"
 
 // Small presentational icons used for copy actions
 function IconClipboard({ className }: { className?: string }) {
@@ -522,13 +523,13 @@ export default function MarkdownRenderer({
   // Always render the same hooks, then branch for UI
   if (!libs && !loadError) {
     return (
-      <div className="p-6">
-        <div className="animate-pulse space-y-3">
-          <div className="h-4 bg-muted rounded w-1/3" />
-          <div className="h-2 bg-muted rounded w-full" />
-          <div className="h-2 bg-muted rounded w-5/6" />
-          <div className="h-48 bg-muted rounded" />
-        </div>
+      <div className="flex justify-center px-4 py-10">
+        <LoadingSprite
+          compact
+          variant="rabbit"
+          title="Preparing the lesson"
+          subtitle="Rabbit is laying out headings, equations, and code blocks."
+        />
       </div>
     )
   }
@@ -547,9 +548,9 @@ export default function MarkdownRenderer({
   }
 
   return (
-    <div className="space-y-4 w-full">
+    <div className="w-full space-y-4 overflow-x-hidden">
       {!hideToolbar && (
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 bg-card/50 border border-border/50 rounded-lg backdrop-blur-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[1.25rem] border border-border/60 bg-[linear-gradient(135deg,color-mix(in_oklch,var(--primary)_10%,transparent),transparent_55%),linear-gradient(180deg,color-mix(in_oklch,var(--background)_82%,white_18%),color-mix(in_oklch,var(--background)_94%,var(--card)_6%))] p-4 shadow-sm backdrop-blur-sm">
         <div className="flex items-center gap-2 flex-wrap">
           {/* Toggle Raw/Preview */}
           <button
@@ -636,7 +637,12 @@ export default function MarkdownRenderer({
       </div>
       )}
       <div className="w-full max-w-full overflow-x-hidden">
-        <div ref={containerRef} className="prose prose-lg md:prose-xl max-w-none dark:prose-invert w-full">
+        <div className="overflow-hidden rounded-[1.5rem] border border-border/60 bg-card/85 shadow-[0_18px_80px_rgba(15,23,42,0.07)]">
+          <div className="flex items-center justify-between gap-3 border-b border-border/60 bg-background/80 px-4 py-3 text-xs uppercase tracking-[0.22em] text-muted-foreground">
+            <span>Rendered lesson</span>
+            <span>{showRaw ? "Raw markdown" : "Interactive reading view"}</span>
+          </div>
+          <div ref={containerRef} className="markdown prose prose-lg md:prose-xl dark:prose-invert max-w-none w-full px-4 py-5 sm:px-6 sm:py-6">
           {/* TOC at start of content (collapsed by default) */}
           {showToc && toc.length > 0 && (
             <div className="mb-6 p-4 border border-border/50 rounded-lg bg-card/50 backdrop-blur-sm shadow-sm">
@@ -677,7 +683,7 @@ export default function MarkdownRenderer({
           )}
 
           {showRaw ? (
-            <pre className="whitespace-pre-wrap p-4 rounded-md bg-card border border-border">{text}</pre>
+            <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border border-border/70 bg-background/80 p-4">{text}</pre>
           ) : (
             <ReactMarkdown
               remarkPlugins={remarkPlugins}
@@ -687,6 +693,7 @@ export default function MarkdownRenderer({
               {transformedText}
             </ReactMarkdown>
           )}
+          </div>
         </div>
         {/* In study mode the aside is still available for other controls if desired; we keep it empty here. */}
         <aside className="not-prose mt-4 md:mt-0" aria-hidden>

@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useMemo } from "react"
+import React, { useMemo, useState } from "react"
 import dynamic from "next/dynamic"
 import { useTheme } from "next-themes"
 import remarkGfm from "remark-gfm"
@@ -10,18 +10,22 @@ import rehypeKatex from "rehype-katex"
 import rehypeSanitize from "rehype-sanitize"
 import { cn } from "@/lib/utils"
 import type { ICommand } from "@uiw/react-md-editor"
+import { LoadingSprite } from "@/components/ui/loading-sprite"
+import MarkdownRenderer from "@/components/markdown-renderer"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Eye, Columns2, PencilLine } from "lucide-react"
 
 import "@uiw/react-md-editor/markdown-editor.css"
 import "@uiw/react-markdown-preview/markdown.css"
 
-const MDEditor = dynamic(() => import("@uiw/react-md-editor"), {
+const MDEditor = dynamic(() => import("@uiw/react-md-editor") as Promise<any>, {
   ssr: false,
   loading: () => (
-    <div className="w-full min-h-[240px] rounded-md border border-border bg-card flex items-center justify-center text-sm text-muted-foreground">
-      Loading editor...
+    <div className="w-full min-h-[240px] rounded-md border border-border bg-card flex items-center justify-center px-4 py-6">
+      <LoadingSprite compact variant="rabbit" title="Loading editor" subtitle="Rabbit is nibbling through the markdown toolbar." />
     </div>
   ),
-})
+}) as React.ComponentType<any>
 
 interface MarkdownEditorProps {
   value: string
@@ -123,6 +127,7 @@ export function MarkdownEditor({
   height = 420,
 }: MarkdownEditorProps) {
   const { resolvedTheme } = useTheme()
+  const [mode, setMode] = useState<"write" | "preview" | "split">("write")
 
   const previewOptions = useMemo(
     () => ({
@@ -163,7 +168,7 @@ export function MarkdownEditor({
       keyCommand: "callout",
       buttonProps: { "aria-label": "Insert note callout" },
       icon: <span className="text-[11px] font-semibold">Note</span>,
-      execute: (_state, api) => {
+      execute: (_state: unknown, api: { replaceSelection: (value: string) => void }) => {
         const template = [
           "> **Note:** Replace this text with a key takeaway.",
           ">", 
@@ -180,7 +185,7 @@ export function MarkdownEditor({
       keyCommand: "math",
       buttonProps: { "aria-label": "Insert math block" },
       icon: <span className="text-[11px] font-semibold">Math</span>,
-      execute: (_state, api) => {
+      execute: (_state: unknown, api: { replaceSelection: (value: string) => void }) => {
         api.replaceSelection(["$$", "E = mc^2", "$$", ""].join("\n"))
       },
     }
@@ -190,7 +195,7 @@ export function MarkdownEditor({
       keyCommand: "component",
       buttonProps: { "aria-label": "Insert embedded component" },
       icon: <span className="text-[11px] font-semibold">Embed</span>,
-      execute: (_state, api) => {
+      execute: (_state: unknown, api: { replaceSelection: (value: string) => void }) => {
         const template = [
           "```component",
           '{"name":"FlipConvergence","props":{"trials":800,"batch":40}}',
@@ -233,33 +238,109 @@ export function MarkdownEditor({
   }, [])
 
   const themeMode = resolvedTheme === "dark" ? "dark" : "light"
+  const wordCount = value.trim() ? value.trim().split(/\s+/).length : 0
+  const characterCount = value.length
 
   return (
     <div
         data-color-mode={themeMode}
         className={cn(
-          "rounded-lg border border-border/70 bg-card/80 shadow-sm overflow-hidden md-editor-dracula",
+          "overflow-hidden rounded-[1.25rem] border border-border/70 bg-card/90 shadow-[0_18px_70px_rgba(15,23,42,0.08)] md-editor-dracula",
           className
         )}
     >
-      <MDEditor
-        value={value}
-        onChange={(val) => onChange(val || "")}
-        height={height}
-        preview="live"
-        visibleDragbar={false}
-        enableScroll={false}
-        commands={toolbarCommands}
-        extraCommands={extraCommands}
-        textareaProps={{
-          placeholder,
-          disabled,
-          className: "bg-background text-foreground",
-        }}
-        data-color-mode={themeMode}
-        previewOptions={previewOptions}
-        className="bg-transparent"
-      />
+      <div className="flex flex-col gap-3 border-b border-border/70 bg-gradient-to-r from-amber-500/10 via-background to-emerald-500/10 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1 min-w-0">
+          <p className="text-sm font-semibold text-foreground">Lesson studio</p>
+          <p className="text-xs text-muted-foreground">
+            Draft in markdown, switch to preview when needed, and only use split view when you actually want both surfaces visible.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+          <span className="rounded-full border border-border/70 bg-background/80 px-3 py-1">{wordCount} words</span>
+          <span className="rounded-full border border-border/70 bg-background/80 px-3 py-1">{characterCount} chars</span>
+          <span className="rounded-full border border-border/70 bg-background/80 px-3 py-1">KaTeX-ready</span>
+          <span className="rounded-full border border-border/70 bg-background/80 px-3 py-1">Embeds enabled</span>
+        </div>
+      </div>
+      <div className="space-y-4 p-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <Tabs value={mode} onValueChange={(next) => setMode(next as "write" | "preview" | "split")}>
+            <TabsList className="h-auto gap-1 rounded-2xl border border-border/70 bg-background/80 p-1">
+              <TabsTrigger value="write" className="gap-2 rounded-xl px-3 py-2">
+                <PencilLine className="h-4 w-4" />
+                Write
+              </TabsTrigger>
+              <TabsTrigger value="preview" className="gap-2 rounded-xl px-3 py-2">
+                <Eye className="h-4 w-4" />
+                Preview
+              </TabsTrigger>
+              <TabsTrigger value="split" className="gap-2 rounded-xl px-3 py-2">
+                <Columns2 className="h-4 w-4" />
+                Split
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <p className="text-xs text-muted-foreground">
+            Use write mode for focus, preview mode for readability, and split mode for final polish.
+          </p>
+        </div>
+
+        {mode === "write" && (
+          <MDEditor
+            value={value}
+            onChange={(val: string | undefined) => onChange(val || "")}
+            height={height}
+            preview="edit"
+            visibleDragbar={false}
+            enableScroll={false}
+            commands={toolbarCommands}
+            extraCommands={extraCommands}
+            textareaProps={{
+              placeholder,
+              disabled,
+              className: "bg-background text-foreground",
+            }}
+            data-color-mode={themeMode}
+            previewOptions={previewOptions}
+            className="rounded-[1rem] border border-border/60 bg-transparent"
+          />
+        )}
+
+        {mode === "preview" && (
+          <div className="rounded-[1rem] border border-border/60 bg-background/70 p-3">
+            <MarkdownRenderer content={value || "# Start writing\n\nYour lesson preview will appear here."} hideWordStats />
+          </div>
+        )}
+
+        {mode === "split" && (
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)]">
+            <div className="min-w-0 overflow-hidden rounded-[1rem] border border-border/60 bg-background/60">
+              <MDEditor
+                value={value}
+                onChange={(val: string | undefined) => onChange(val || "")}
+                height={Math.max(420, height - 40)}
+                preview="edit"
+                visibleDragbar={false}
+                enableScroll={false}
+                commands={toolbarCommands}
+                extraCommands={extraCommands}
+                textareaProps={{
+                  placeholder,
+                  disabled,
+                  className: "bg-background text-foreground",
+                }}
+                data-color-mode={themeMode}
+                previewOptions={previewOptions}
+                className="bg-transparent"
+              />
+            </div>
+            <div className="min-w-0 overflow-hidden rounded-[1rem] border border-border/60 bg-background/70 p-3">
+              <MarkdownRenderer content={value || "# Start writing\n\nYour lesson preview will appear here."} hideWordStats />
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

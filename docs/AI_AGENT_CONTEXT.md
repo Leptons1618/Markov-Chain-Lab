@@ -14,14 +14,14 @@ Always read these first:
 
 ## Current Reality Snapshot
 
-- Tools experience is implemented in a large single route file (`app/tools/page.tsx`).
-- Core analysis and conversion logic exists in `lib/` but has semantic correctness risks.
-- Tests exist mainly for layout and screenshots; deep behavior tests are limited.
+- Tools behavior has been modularized into `core/domain/*` and `features/tools/*`, with `app/tools/page.tsx` acting primarily as orchestration.
+- Admin uses server-first RBAC, public first-admin bootstrap lives at `app/setup-admin/page.tsx`, and user settings persist through Supabase.
+- The main remaining risk areas are UX consistency, admin workflow polish, and keeping docs aligned with the current architecture instead of older milestone notes.
 
 ## Priority Order for Work
 
 1. Correctness before feature expansion.
-2. Extract logic into domain modules before visual redesign.
+2. Preserve domain/feature boundaries before expanding route-level UI logic.
 3. Add tests for every bug fix.
 4. Only then expand features and integrations.
 
@@ -43,10 +43,10 @@ A task is done only if:
 
 ## Risk Register (Immediate)
 
-1. Analysis recomputation staleness due shallow dependencies.
-2. Grammar conversion edge-case correctness.
-3. Simulation semantics mismatch with initial-state expectations.
-4. Over-coupled UI/logic increasing regression risk.
+1. Admin content flows still need browser-level regression coverage beyond type checks.
+2. Shared markdown/editor surfaces can regress quickly if preview and authoring modes drift apart.
+3. Documentation can become stale unless legacy milestone notes are actively removed instead of merely deprioritized.
+4. Large route components remain vulnerable to UX regressions when feature polish is implemented without shared abstractions.
 
 ## Architectural Guardrails
 

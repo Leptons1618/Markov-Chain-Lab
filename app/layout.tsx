@@ -22,9 +22,8 @@ export const metadata: Metadata = {
   title: "MarkovLearn | Interactive Markov Chains Learning Platform",
   description:
     "Master Markov chains and advanced mathematics through interactive visualizations, step-by-step tutorials, and hands-on tools.",
-  generator: "v0.app",
   icons: {
-    icon: "/favicon.svg",
+    icon: "/logo-icon.svg",
     apple: "/logo-icon.svg",
   },
 }
@@ -48,6 +47,25 @@ export default function RootLayout({
                     document.documentElement.classList.add('dark', 'dracula-theme');
                   } else if (theme === 'dracula') {
                     document.documentElement.classList.add('dark', 'dracula-theme');
+                  } else if (theme === 'dawn') {
+                    document.documentElement.classList.add('light', 'dawn-theme');
+                  } else if (theme === 'ocean') {
+                    document.documentElement.classList.add('dark', 'ocean-theme');
+                  } else if (theme === 'dark') {
+                    document.documentElement.classList.add('dark');
+                  } else if (theme === 'light') {
+                    document.documentElement.classList.add('light');
+                  }
+
+                  const rawSettings = localStorage.getItem('markov-user-settings');
+                  if (rawSettings) {
+                    const settings = JSON.parse(rawSettings);
+                    if (settings.workspaceDensity) {
+                      document.documentElement.dataset.uiDensity = settings.workspaceDensity;
+                    }
+                    if (settings.reduceMotion) {
+                      document.documentElement.classList.add('reduced-motion');
+                    }
                   }
                 } catch (e) {}
               })();

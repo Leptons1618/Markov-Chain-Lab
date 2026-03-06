@@ -2,21 +2,9 @@
  * Markov Chain Analysis Utilities
  * Provides functions for analyzing Markov chain properties and computing stationary distributions
  */
+import type { AnalysisState as State, Transition } from "@/core/domain/types"
 
-export interface State {
-  id: string
-  name: string
-  isInitial?: boolean
-  isFinal?: boolean
-}
-
-export interface Transition {
-  id: string
-  from: string
-  to: string
-  probability: number
-  label?: string
-}
+export type { State, Transition }
 
 export interface ChainProperties {
   isErgodic: boolean

@@ -21,6 +21,7 @@ import { ArrowLeft, Plus, Edit, Trash2, Save, Loader2, Upload } from "lucide-rea
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { fetchCourse, fetchLessonsByCourse, type Course, type Lesson } from "@/lib/lms"
+import { LoadingSprite } from "@/components/ui/loading-sprite"
 
 export default function CourseDetailPage() {
   const params = useParams()
@@ -180,8 +181,7 @@ export default function CourseDetailPage() {
     <>
       {loading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin mr-2" />
-            <span className="text-muted-foreground">Loading course...</span>
+            <LoadingSprite compact variant="badger" title="Loading course" subtitle="Badger is arranging lessons and metadata." />
           </div>
         ) : error ? (
           <Card className="p-8 text-center">

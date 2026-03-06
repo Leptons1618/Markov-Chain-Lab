@@ -521,7 +521,7 @@ export default function EditPracticeQuestionPage() {
                 <Label htmlFor="lesson_id">Lesson (optional)</Label>
                 <Select
                   value={formData.lesson_id || "__none__"}
-                  onValueChange={(value: string) => handleSelectChange("lesson_id", value === "__none__" ? undefined : value)}
+                  onValueChange={(value: string) => handleSelectChange("lesson_id", value === "__none__" ? "" : value)}
                   disabled={!selectedCourseId || loadingLessons}
                 >
                   <SelectTrigger>

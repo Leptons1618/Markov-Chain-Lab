@@ -1,37 +1,34 @@
 <svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#10b981;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#3b82f6;stop-opacity:1" />
+    <linearGradient id="bgGlow" x1="18" y1="14" x2="101" y2="108" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F59E0B" />
+      <stop offset="0.5" stop-color="#10B981" />
+      <stop offset="1" stop-color="#0EA5E9" />
     </linearGradient>
-    <marker id="arrowhead" markerWidth="8" markerHeight="8" refX="7" refY="2.5" orient="auto">
-      <polygon points="0 0, 8 2.5, 0 5" fill="url(#logoGradient)" />
-    </marker>
+    <linearGradient id="loopStroke" x1="25" y1="31" x2="93" y2="91" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B45309" />
+      <stop offset="0.45" stop-color="#059669" />
+      <stop offset="1" stop-color="#0369A1" />
+    </linearGradient>
+    <filter id="shadow" x="4" y="6" width="112" height="112" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#0F172A" flood-opacity="0.18"/>
+    </filter>
   </defs>
-  
-  <!-- Background circle with gradient -->
-  <circle cx="60" cy="60" r="56" fill="url(#logoGradient)" opacity="0.15"/>
-  
-  <!-- Four state nodes forming a cycle (Markov chain representation) -->
-  <!-- Top state -->
-  <circle cx="60" cy="28" r="10" fill="url(#logoGradient)" stroke="white" stroke-width="2"/>
-  
-  <!-- Right state -->
-  <circle cx="92" cy="60" r="10" fill="url(#logoGradient)" stroke="white" stroke-width="2"/>
-  
-  <!-- Bottom state -->
-  <circle cx="60" cy="92" r="10" fill="url(#logoGradient)" stroke="white" stroke-width="2"/>
-  
-  <!-- Left state -->
-  <circle cx="28" cy="60" r="10" fill="url(#logoGradient)" stroke="white" stroke-width="2"/>
-  
-  <!-- Transition arrows (clockwise cycle) -->
-  <path d="M 68 32 Q 80 40 88 52" stroke="url(#logoGradient)" stroke-width="3" fill="none" marker-end="url(#arrowhead)"/>
-  <path d="M 88 68 Q 80 80 68 88" stroke="url(#logoGradient)" stroke-width="3" fill="none" marker-end="url(#arrowhead)"/>
-  <path d="M 52 88 Q 40 80 32 68" stroke="url(#logoGradient)" stroke-width="3" fill="none" marker-end="url(#arrowhead)"/>
-  <path d="M 32 52 Q 40 40 52 32" stroke="url(#logoGradient)" stroke-width="3" fill="none" marker-end="url(#arrowhead)"/>
-  
-  <!-- Center learning symbol (book/graduation cap) -->
-  <circle cx="60" cy="60" r="6" fill="white" opacity="0.9"/>
-  <path d="M 56 58 L 64 58 L 64 62 L 56 62 Z" fill="url(#logoGradient)" opacity="0.8"/>
+
+  <g filter="url(#shadow)">
+    <rect x="12" y="12" width="96" height="96" rx="30" fill="#FFFDF7"/>
+    <rect x="12" y="12" width="96" height="96" rx="30" fill="url(#bgGlow)" fill-opacity="0.11"/>
+    <path d="M60 24C79.9 24 96 40.1 96 60C96 79.9 79.9 96 60 96C40.1 96 24 79.9 24 60C24 40.1 40.1 24 60 24Z" stroke="url(#loopStroke)" stroke-width="5" stroke-linecap="round" stroke-dasharray="72 11 24 13"/>
+    <path d="M77 32L84.5 35.5L80 42" stroke="#B45309" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M88 72L86 80.5L78 78" stroke="#0369A1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M43 89L35.5 85.5L40 79" stroke="#059669" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="60" cy="60" r="20" fill="#FFFDF7" stroke="#E7E5E4" stroke-width="2"/>
+    <path d="M49 54.5C49 51.4624 51.4624 49 54.5 49H65.5C68.5376 49 71 51.4624 71 54.5V68L60 63L49 68V54.5Z" fill="url(#bgGlow)"/>
+    <path d="M54 52.5H66" stroke="#FFFDF7" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M54 57.5H63" stroke="#FFFDF7" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="60" cy="24" r="6" fill="#F59E0B" stroke="#FFFDF7" stroke-width="3"/>
+    <circle cx="93" cy="60" r="6" fill="#0EA5E9" stroke="#FFFDF7" stroke-width="3"/>
+    <circle cx="60" cy="96" r="6" fill="#10B981" stroke="#FFFDF7" stroke-width="3"/>
+    <circle cx="27" cy="60" r="6" fill="#FB7185" stroke="#FFFDF7" stroke-width="3"/>
+  </g>
 </svg>
